@@ -22,7 +22,8 @@
     "latitude": 12.6392,
     "longitude": -8.0029,
     "countryCode": "ML",
-    "countryPhone": "+223"
+    "countryPhone": "+223",
+    "countryImages": "/meteo-dz/images/Bamako.jpg"
   },
   {
     "continent": "africa",
@@ -34,7 +35,8 @@
     "latitude": 13.5116,
     "longitude": 2.1254,
     "countryCode": "NE",
-    "countryPhone": "+227"
+    "countryPhone": "+227",
+    "countryImages": "/meteo-dz/images/Niamey.jpg"
   },
   {
     "continent": "africa",
@@ -46,7 +48,8 @@
     "latitude": 9.0765,
     "longitude": 7.3986,
     "countryCode": "NG",
-    "countryPhone": "+234"
+    "countryPhone": "+234",
+    "countryImages": "/meteo-dz/images/Abuja.jpg"
   },
   {
     "continent": "africa",
@@ -70,7 +73,8 @@
     "latitude": 6.8276,
     "longitude": -5.2893,
     "countryCode": "CI",
-    "countryPhone": "+225"
+    "countryPhone": "+225",
+    "countryImages": "/meteo-dz/images/Yamoussoukro.jpg"
   },
   {
     "continent": "africa",
@@ -82,7 +86,8 @@
     "latitude": 12.3714,
     "longitude": -1.5197,
     "countryCode": "BF",
-    "countryPhone": "+226"
+    "countryPhone": "+226",
+    "countryImages": "/meteo-dz/images/Ouagadougou.jpg"
   },
   {
     "continent": "africa",
@@ -94,7 +99,8 @@
     "latitude": 12.1348,
     "longitude": 15.0557,
     "countryCode": "TD",
-    "countryPhone": "+235"
+    "countryPhone": "+235",
+    "countryImages": "/meteo-dz/images/N'Djamena.jpg"
   },
   {
     "continent": "africa",
@@ -106,7 +112,8 @@
     "latitude": 4.8594,
     "longitude": 31.5713,
     "countryCode": "SS",
-    "countryPhone": "+211"
+    "countryPhone": "+211",
+    "countryImages": "/meteo-dz/images/Juba.jpg"
   },
   {
     "continent": "africa",
@@ -118,7 +125,8 @@
     "latitude": 8.9806,
     "longitude": 38.7578,
     "countryCode": "ET",
-    "countryPhone": "+251"
+    "countryPhone": "+251",
+    "countryImages": "/meteo-dz/images/Addis Ababa.jpg"
   },
   {
     "continent": "africa",
@@ -130,7 +138,8 @@
     "latitude": -1.2921,
     "longitude": 36.8219,
     "countryCode": "KE",
-    "countryPhone": "+254"
+    "countryPhone": "+254",
+    "countryImages": "/meteo-dz/images/Nairobi.jpg"
   },
   {
     "continent": "africa",
@@ -142,7 +151,8 @@
     "latitude": 0.3476,
     "longitude": 32.5825,
     "countryCode": "UG",
-    "countryPhone": "+256"
+    "countryPhone": "+256",
+    "countryImages": "/meteo-dz/images/Kampala.jpg"
   },
   {
     "continent": "africa",
@@ -154,7 +164,8 @@
     "latitude": -1.9441,
     "longitude": 30.0619,
     "countryCode": "RW",
-    "countryPhone": "+250"
+    "countryPhone": "+250",
+    "countryImages": "/meteo-dz/images/Kigali.jpg"
   },
   {
     "continent": "africa",
@@ -166,7 +177,8 @@
     "latitude": -6.163,
     "longitude": 35.7516,
     "countryCode": "TZ",
-    "countryPhone": "+255"
+    "countryPhone": "+255",
+    "countryImages": "/meteo-dz/images/Dodoma.jpg"
   },
   {
     "continent": "africa",
@@ -190,7 +202,8 @@
     "latitude": -17.8252,
     "longitude": 31.0335,
     "countryCode": "ZW",
-    "countryPhone": "+263"
+    "countryPhone": "+263",
+    "countryImages": "/meteo-dz/images/Harare.jpg"
   },
   {
     "continent": "africa",
@@ -202,7 +215,8 @@
     "latitude": -25.9692,
     "longitude": 32.5732,
     "countryCode": "MZ",
-    "countryPhone": "+258"
+    "countryPhone": "+258",
+    "countryImages": "/meteo-dz/images/Maputo.jpg"
   },
   {
     "continent": "africa",
