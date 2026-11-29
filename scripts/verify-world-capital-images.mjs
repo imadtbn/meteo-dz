@@ -20,7 +20,7 @@ const extensionRank = (filename) => ({
 }[path.extname(filename).toLowerCase()] ?? 9);
 const byName = new Map();
 for (const filename of imageFiles) {
-  const key = normalize(filename.replace(/\\.[^.]+$/, ""));
+  const key = normalize(filename.replace(/\.[^.]+$/, ""));
   const current = byName.get(key);
   if (!current || extensionRank(filename) < extensionRank(current)) byName.set(key, filename);
 }
