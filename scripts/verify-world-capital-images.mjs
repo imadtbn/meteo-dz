@@ -15,10 +15,14 @@ const normalize = (value) => String(value || "")
   .replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]/g, "");
 
+const extensionRank = (filename) => ({
+  ".jpg": 0, ".jpeg": 1, ".png": 2, ".webp": 3, ".avif": 4,
+}[path.extname(filename).toLowerCase()] ?? 9);
 const byName = new Map();
 for (const filename of imageFiles) {
-  const key = normalize(filename.replace(/\.[^.]+$/, ""));
-  if (!byName.has(key)) byName.set(key, filename);
+  const key = normalize(filename.replace(/\\.[^.]+$/, ""));
+  const current = byName.get(key);
+  if (!current || extensionRank(filename) < extensionRank(current)) byName.set(key, filename);
 }
 
 let linked = 0;
