@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { LandscapeScene } from "@/lib/placeVisuals";
 
 const palettes: Record<LandscapeScene, { sky: string; horizon: string; ground: string; skyline: string }> = {
@@ -11,10 +12,12 @@ const palettes: Record<LandscapeScene, { sky: string; horizon: string; ground: s
 
 export function PlaceIllustration({ scene, label, badge, image }: { scene: LandscapeScene; label: string; badge?: string; image?: string }) {
   const colors = palettes[scene];
+  const [imageFailed, setImageFailed] = useState(false);
+  const showPhoto = Boolean(image) && !imageFailed;
   return (
     <div className={"place-illustration place-illustration--" + scene}>
-      {image ? <img className="place-illustration__photo" src={image} alt={"صورة لمعالم " + label} width="960" height="540" loading="lazy" decoding="async" /> : null}
-      {!image ? <div role="img" aria-label={"رسم رمزي لمعالم " + label}>
+      {showPhoto ? <img className="place-illustration__photo" src={image} alt={"صورة لمعالم " + label} width="960" height="540" loading="lazy" decoding="async" onError={() => setImageFailed(true)} /> : null}
+      {!showPhoto ? <div role="img" aria-label={"رسم رمزي لمعالم " + label}>
       <svg viewBox="0 0 460 186" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
         <rect width="460" height="186" fill={colors.sky} />
         <circle cx="371" cy="44" r="22" fill="#fff7d8" opacity=".94" />
