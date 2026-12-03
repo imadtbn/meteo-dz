@@ -107,41 +107,76 @@ export function buildCollectionSchema({
  * Existing page-level WebPage fields remain the caller's responsibility and
  * can be retained with mergeStructuredData().
  */
-export function buildPlaceSchema({ canonicalUrl, place, siteRoot, directoryPath, directoryLabel }) {
+export function buildPlaceSchema({
+  canonicalUrl, place, siteRoot, directoryPath, directoryLabel,
+  parentPlace, parentCountry,
+}) {
   const canonical = absoluteUrl(canonicalUrl, siteRoot);
   if (!canonical || !place?.displayName
     || !Number.isFinite(place.latitude) || place.latitude < -90 || place.latitude > 90
     || !Number.isFinite(place.longitude) || place.longitude < -180 || place.longitude > 180) {
     throw new TypeError("Place requires canonicalUrl, displayName and valid geographic coordinates");
   }
-  const isCommune = place.kind === "commune";
   const rootUrl = absoluteUrl(siteRoot || canonical, canonical);
+  const isCommune = place.kind === "commune";
+  const isWilaya = place.kind === "wilaya";
+  const countryCode = parentCountry?.code || place.countryCode || "";
+  const countryName = parentCountry?.name || place.country || "";
+  const countryId = rootUrl + "#country-" + (countryCode || countryName).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const countryNode = countryName ? {
+    "@type": "Country",
+    "@id": countryId,
+    name: countryName,
+    identifier: clean(countryCode),
+  } : undefined;
+  const parentUrl = parentPlace?.canonicalUrl ? absoluteUrl(parentPlace.canonicalUrl, rootUrl) : undefined;
+  const parentId = parentUrl ? parentUrl + "#place" : undefined;
+  const parentNode = parentPlace && parentId ? {
+    "@type": "AdministrativeArea",
+    "@id": parentId,
+    name: parentPlace.name,
+    containedInPlace: countryNode ? { "@id": countryId } : undefined,
+    address: countryNode ? {
+      "@type": "PostalAddress",
+      addressCountry: clean(countryCode),
+      addressLocality: parentPlace.name,
+    } : undefined,
+    geo: Number.isFinite(parentPlace.latitude) && Number.isFinite(parentPlace.longitude)
+      ? { "@type": "GeoCoordinates", latitude: parentPlace.latitude, longitude: parentPlace.longitude }
+      : undefined,
+  } : undefined;
   const breadcrumbItems = [
     { name: "الرئيسية", url: rootUrl },
     { name: directoryLabel || "الدليل", url: absoluteUrl(directoryPath || "", rootUrl) || rootUrl },
   ];
-  if (isCommune && place.region && place.wilayaSlug) {
-    breadcrumbItems.push({ name: "ولاية " + place.region, url: absoluteUrl("wilayas/" + place.wilayaSlug + "/", siteRoot) });
+  if (isCommune && parentPlace) {
+    breadcrumbItems.push({ name: "ولاية " + parentPlace.name, url: parentUrl });
   }
   breadcrumbItems.push({ name: place.displayName, url: canonical });
   const placeId = canonical + "#place";
   const breadcrumbId = canonical + "#breadcrumb";
   const placeNode = {
-    "@type": "Place",
+    "@type": isWilaya ? "AdministrativeArea" : "Place",
     "@id": placeId,
     name: place.displayName,
     alternateName: clean(place.englishName),
     address: {
       "@type": "PostalAddress",
-      addressCountry: clean(place.countryCode),
-      addressLocality: isCommune ? place.displayName : clean(place.country),
+      addressCountry: clean(countryCode),
+      addressLocality: place.displayName,
       addressRegion: isCommune ? clean(place.region) : undefined,
     },
     geo: { "@type": "GeoCoordinates", latitude: place.latitude, longitude: place.longitude },
+    containedInPlace: parentId ? { "@id": parentId } : countryNode ? { "@id": countryId } : undefined,
   };
   return {
     "@context": SCHEMA_CONTEXT,
-    "@graph": [placeNode, buildBreadcrumbSchema({ id: breadcrumbId, items: breadcrumbItems })],
+    "@graph": [
+      ...(countryNode ? [countryNode] : []),
+      ...(parentNode ? [parentNode] : []),
+      placeNode,
+      buildBreadcrumbSchema({ id: breadcrumbId, items: breadcrumbItems }),
+    ],
   };
 }
 
