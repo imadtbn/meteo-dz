@@ -63,7 +63,7 @@ const landing = ["weather", "wilayas", "communes", "arab-capitals", "world-capit
 
 const homepage = await load("index.html");
 assert.match(homepage, /<html lang="ar" dir="rtl">/);
-assert.match(homepage, /<div id="root"><\/div>/);
+assert.match(homepage, /<div id="root"><main dir="rtl" lang="ar">/);
 assert.doesNotMatch(homepage, /%VITE_/);
 assert.ok(!homepage.includes("manus-runtime") && !homepage.includes("__MANUS_HOST_DEV__"), "Development runtime must not be embedded in production HTML");
 assert.ok(Buffer.byteLength(homepage, "utf8") < 100000, "Production homepage HTML should remain lightweight");
