@@ -2,6 +2,7 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildPlaceCatalog } from "./place-catalog.mjs";
+import { buildPlaceContent } from "./place-content.mjs";
 import { buildSitemap, buildSitemapHtml, sitemapUrls } from "./sitemap-core.mjs";
 import { buildWebsiteSchema, buildWebPageSchema, buildPlaceSchema, buildWilayaContentsSchema, serializeJsonLd } from "./structured-data.mjs";
 import { buildDirectoryCollections, buildHomepageData, renderDirectoryLinks, renderHomepageDirectoryLinks } from "./directory-pages.mjs";
@@ -90,6 +91,7 @@ for (const place of places) {
     ? "تعرف على حالة الطقس في بلدية " + place.displayName + " بولاية " + place.region + "، درجات الحرارة الحالية وتوقعات الأيام القادمة والرياح والأمطار وفق إحداثيات البلدية. Weather in " + place.englishName + "."
     : "حالة الطقس في " + place.displayName + "، " + place.country + "، مع توقعات الأيام القادمة وبيانات الموقع الجغرافي. " + (place.englishName ? "Weather in " + place.englishName + "." : "");
   const image = place.image ? siteRoot + place.image : siteRoot + "social-preview.png";
+  const placeContent = buildPlaceContent(place, places);
   const relatedCandidates = places.filter((candidate) => {
     if (candidate.slug === place.slug) return false;
     if (place.kind === "commune") return candidate.kind === "commune" && candidate.wilayaId === place.wilayaId;
@@ -97,7 +99,7 @@ for (const place of places) {
     if (place.kind === "world-capital") return candidate.kind === "world-capital" && Boolean(place.continent) && candidate.continent === place.continent;
     return candidate.kind === "arab-capital";
   });
-  const relatedPlaces = (relatedCandidates.length ? relatedCandidates : places.filter((candidate) => candidate.slug !== place.slug && candidate.kind === place.kind)).slice(0, 6);
+  const relatedPlaces = place.kind === "commune" ? placeContent.nearby : (relatedCandidates.length ? relatedCandidates : places.filter((candidate) => candidate.slug !== place.slug && candidate.kind === place.kind)).slice(0, 6);
   const directoryPath = place.kind === "commune" ? "communes/" : place.kind === "wilaya" ? "wilayas/" : place.kind === "arab-capital" ? "arab-capitals/" : "world-capitals/";
   const directoryLabel = place.kind === "commune" ? "دليل البلديات" : place.kind === "wilaya" ? "دليل الولايات" : place.kind === "arab-capital" ? "العواصم العربية" : "عواصم العالم";
   const parentWilaya = place.kind === "commune"
@@ -179,23 +181,35 @@ for (const place of places) {
   ).join("");
   const regionText = place.region ? " وتقع ضمن " + place.region : "";
   const parentLink = place.kind === "commune" ? ' · <a href="' + siteRoot + "wilayas/" + place.wilayaSlug + '/">ولاية ' + escapeHtml(place.region) + "</a>" : "";
-  const relatedHeading = place.kind === "commune" ? "بلديات أخرى في ولاية " + escapeHtml(place.region) : "مواقع ذات صلة";
+  const relatedHeading = place.kind === "commune" ? "بلديات قريبة جغرافيًا في ولاية " + escapeHtml(place.region) : "مواقع ذات صلة";
   const relatedNav = place.kind === "commune"
-    ? '<nav aria-label="' + relatedHeading + '"><strong>' + relatedHeading + "</strong><ul>" + relatedLinks + "</ul></nav>"
+    ? '<nav aria-label="' + relatedHeading + '"><strong>' + relatedHeading + '</strong><p>ترتيب تقريبي حسب المسافة بين الإحداثيات المرجعية، وليس مسافة طريق.</p><ul>' + relatedPlaces.map((candidate) => '<li><a class="related-place-link" href="' + siteRoot + candidate.canonicalPath + '/">' + escapeHtml(candidate.displayName) + '</a> · نحو ' + candidate.distanceKm.toFixed(1) + ' كم</li>').join("") + '</ul></nav>'
     : '<section aria-labelledby="related-places"><h2 id="related-places">' + relatedHeading + "</h2><ul>" + relatedLinks + "</ul></section>";
-  const noscript = '<noscript><main dir="rtl" lang="ar"><nav aria-label="مسار التنقل"><a href="' + siteRoot + '">الرئيسية</a> / <a href="' + siteRoot + directoryPath + '">' + directoryLabel + '</a>' + parentLink + ' / ' + escapeHtml(place.displayName) + '</nav><article><h1>' + escapeHtml(title) + '</h1>' + photo + '<p>' + escapeHtml(description) + ' تقع ' + escapeHtml(place.displayName) + ' في ' + escapeHtml(place.country) + escapeHtml(regionText) + '، وإحداثياتها المرجعية ' + place.latitude + ' شمالاً/جنوباً و' + place.longitude + ' شرقاً/غرباً.</p><p>تعرض الصفحة المواقع الجغرافية المسجلة للبلدية وروابط مستقلة لقراءة الطقس والتوقعات وفق إحداثيات كل موقع، ويمكن استخدام الاسم العربي أو اللاتيني للعثور عليها.</p>' + liveWeatherLink + relatedNav + '<p><a href="' + siteRoot + 'world-search/">البحث العالمي عن مدينة أخرى</a> · <a href="' + siteRoot + 'weather-map/">استكشاف خريطة الطقس</a></p></article></main></noscript>';
+  const noscriptHeading = place.kind === "wilaya" || place.kind === "commune" ? "h2" : "h1";
+  const noscript = '<noscript><main dir="rtl" lang="ar"><nav aria-label="مسار التنقل"><a href="' + siteRoot + '">الرئيسية</a> / <a href="' + siteRoot + directoryPath + '">' + directoryLabel + '</a>' + parentLink + ' / ' + escapeHtml(place.displayName) + '</nav><article><' + noscriptHeading + '>' + escapeHtml(title) + '</' + noscriptHeading + '>' + photo + '<p>' + escapeHtml(description) + ' تقع ' + escapeHtml(place.displayName) + ' في ' + escapeHtml(place.country) + escapeHtml(regionText) + '، وإحداثياتها المرجعية ' + place.latitude + ' شمالاً/جنوباً و' + place.longitude + ' شرقاً/غرباً.</p><p>تعرض الصفحة المواقع الجغرافية المسجلة وروابط مستقلة لقراءة الطقس والتوقعات وفق الإحداثيات المحفوظة في سجل المشروع.</p>' + liveWeatherLink + relatedNav + '<p><a href="' + siteRoot + 'world-search/">البحث العالمي عن مدينة أخرى</a> · <a href="' + siteRoot + 'weather-map/">استكشاف خريطة الطقس</a></p></article></main></noscript>';
+  const factsHtml = placeContent.facts.length
+    ? '<dl class="place-facts">' + placeContent.facts.map((fact) => {
+      const separator = fact.indexOf(": ");
+      return '<div><dt>' + escapeHtml(separator >= 0 ? fact.slice(0, separator) : "معلومة جغرافية") + '</dt><dd>' + escapeHtml(separator >= 0 ? fact.slice(separator + 2) : fact) + '</dd></div>';
+    }).join("") + '</dl>'
+    : "";
+  const paragraphsHtml = placeContent.paragraphs.map((paragraph) => '<p>' + escapeHtml(paragraph) + '</p>').join("");
   const wilayaFallback = place.kind === "wilaya"
-    ? '<main dir="rtl" lang="ar"><article><h1>طقس ولاية ' + escapeHtml(place.displayName) + ' اليوم</h1><p>' +
-      escapeHtml(description) + '</p><section aria-labelledby="wilaya-communes"><h2 id="wilaya-communes">بلديات ولاية ' +
+    ? '<main dir="rtl" lang="ar"><article><h1>طقس ولاية ' + escapeHtml(place.displayName) + ' اليوم</h1>' + paragraphsHtml + factsHtml + '<section aria-labelledby="wilaya-communes"><h2 id="wilaya-communes">بلديات ولاية ' +
       escapeHtml(place.displayName) + '</h2><ul>' +
-      places.filter((commune) => commune.kind === "commune" && commune.wilayaSlug === place.slug)
-        .map((commune) => '<li><a href="' + escapeHtml(siteRoot + commune.canonicalPath + '/') + '">' +
-          escapeHtml(commune.displayName) + '</a></li>').join("") +
+      placeContent.communes.map((commune) => '<li><a href="' + escapeHtml(siteRoot + commune.canonicalPath + '/') + '">' +
+        escapeHtml(commune.displayName) + '</a></li>').join("") +
       '</ul></section></article></main>'
     : "";
+  const communeFallback = place.kind === "commune"
+    ? '<main dir="rtl" lang="ar"><article><h1>طقس بلدية ' + escapeHtml(place.displayName) + ' اليوم</h1>' + paragraphsHtml + factsHtml +
+      '<p><a href="' + escapeHtml(siteRoot + parentWilaya.canonicalPath + '/') + '">العودة إلى صفحة ولاية ' + escapeHtml(parentWilaya.displayName) + '</a></p>' +
+      relatedNav + '</article></main>'
+    : "";
+  const placeFallback = wilayaFallback || communeFallback;
   const page = setSeo(template, { title, description, canonical, image })
     .replace("<body>", '<body>' + noscript + '<script type="application/ld+json">' + structuredData + "</script>")
-    .replace('<div id="root"></div>', wilayaFallback ? '<div id="root">' + wilayaFallback + '</div>' : '<div id="root"></div>');
+    .replace('<div id="root"></div>', placeFallback ? '<div id="root">' + placeFallback + '</div>' : '<div id="root"></div>');
   const output = path.join(dist, place.canonicalPath);
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, "index.html"), page);
