@@ -63,7 +63,7 @@ export function buildDirectoryCollections(places, siteRoot) {
     const items = selected.map((place) => ({
       name: place.displayName,
       url: absolute(siteRoot, place.canonicalPath + "/"),
-      country: place.country,
+      country: definition.kind === "arab-capital" || definition.kind === "world-capital" ? place.country : "",
     }));
     const url = absolute(siteRoot, definition.slug + "/");
     const breadcrumbItems = [
