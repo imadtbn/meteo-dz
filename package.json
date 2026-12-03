@@ -18,7 +18,8 @@
     "search-index:check": "node scripts/build-global-search-index.mjs --check",
     "predev": "node scripts/build-commune-public.mjs",
     "communes:build": "node scripts/build-commune-public.mjs",
-    "communes:check": "node scripts/build-commune-public.mjs --check"
+    "communes:check": "node scripts/build-commune-public.mjs --check",
+    "test:structured-data": "node --test scripts/structured-data.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",
