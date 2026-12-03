@@ -351,6 +351,19 @@ for (const place of places) {
   if (place.kind === "wilaya") {
     assert.ok(Array.isArray(placeNode["@type"]) && placeNode["@type"].includes("AdministrativeArea") && placeNode["@type"].includes("Place"), "Wilaya must retain Place and AdministrativeArea types: " + place.slug);
     assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"], "Wilaya must be contained in Algeria: " + place.slug);
+    const childCommunes = places.filter((commune) => commune.kind === "commune" && commune.wilayaSlug === place.slug);
+    const communeList = graph.find((node) => node["@id"] === expectedRoot + place.canonicalPath + "/#communes");
+    assert.ok(communeList && communeList["@type"] === "ItemList", "Wilaya commune ItemList missing: " + place.slug);
+    assert.equal(communeList.numberOfItems, childCommunes.length, "Wilaya commune ItemList count mismatch: " + place.slug);
+    const expectedCommunePageIds = childCommunes.map((commune) => expectedRoot + commune.canonicalPath + "/#webpage");
+    const expectedCommunePlaceIds = childCommunes.map((commune) => expectedRoot + commune.canonicalPath + "/#place");
+    assert.deepEqual(communeList.itemListElement.map((item) => item.item["@id"]), expectedCommunePageIds, "Wilaya ItemList must reference every canonical commune page: " + place.slug);
+    assert.deepEqual(webPageNode?.hasPart?.map((item) => item["@id"]), expectedCommunePageIds, "Wilaya WebPage hasPart must reference all child commune pages: " + place.slug);
+    assert.deepEqual(placeNode.containsPlace?.map((item) => item["@id"]), expectedCommunePlaceIds, "Wilaya Place must contain all child commune entities: " + place.slug);
+    assert.ok(html.includes("<h2 id=\"wilaya-communes\">بلديات ولاية " + place.displayName + "</h2>"), "Wilaya fallback must expose its commune section: " + place.slug);
+    for (const commune of childCommunes) {
+      assert.ok(html.includes('href="' + expectedRoot + commune.canonicalPath + '/">' + commune.displayName + '</a>'), "Wilaya HTML must expose a crawlable link to commune: " + commune.slug);
+    }
     const legacyWilaya = await load(path.join("weather", place.slug, "index.html"));
     assert.ok(legacyWilaya.includes('rel="canonical" href="https://imadtbn.github.io/meteo-dz/' + place.canonicalPath + '/"'), "Old wilaya route must canonicalize to /wilayas/:slug: " + place.slug);
     assert.ok(legacyWilaya.includes('http-equiv="refresh"') && legacyWilaya.includes("window.location.replace"), "Old wilaya route must redirect: " + place.slug);

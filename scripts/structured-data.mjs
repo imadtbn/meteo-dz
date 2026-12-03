@@ -206,3 +206,38 @@ export function serializeJsonLd(schema) {
   if (!schema || typeof schema !== "object") throw new TypeError("A JSON-LD object is required");
   return JSON.stringify(schema).replace(/</g, "\\u003c");
 }
+
+/**
+ * Describe the canonical commune pages contained by one Algerian wilaya.
+ * The returned references deliberately reuse each commune page's existing
+ * #webpage and #place identifiers; this function never generates route slugs.
+ */
+export function buildWilayaContentsSchema({ wilaya, communes, siteRoot }) {
+  if (!wilaya || wilaya.kind !== "wilaya" || !wilaya.slug || !wilaya.canonicalPath
+    || !wilaya.displayName || !Array.isArray(communes) || !siteRoot) {
+    throw new TypeError("A canonical wilaya, its commune records and siteRoot are required");
+  }
+  const canonical = absoluteUrl(wilaya.canonicalPath + "/", siteRoot);
+  const children = communes.filter((commune) =>
+    commune?.kind === "commune" && commune.wilayaSlug === wilaya.slug
+  );
+  const items = children.map((commune) => {
+    if (!commune.displayName || !commune.canonicalPath || !commune.slug) {
+      throw new TypeError("Each child commune requires a display name and canonical path");
+    }
+    const url = absoluteUrl(commune.canonicalPath + "/", siteRoot);
+    return { name: commune.displayName, url };
+  });
+  const itemList = buildItemListSchema({
+    id: canonical + "#communes",
+    name: "بلديات ولاية " + wilaya.displayName,
+    items,
+    itemType: "WebPage",
+    numberOfItems: items.length,
+  });
+  return {
+    itemList,
+    hasPart: items.map((item) => ({ "@id": item.url + "#webpage" })),
+    containsPlace: items.map((item) => ({ "@id": item.url + "#place" })),
+  };
+}

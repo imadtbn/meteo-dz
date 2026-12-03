@@ -3,7 +3,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildPlaceCatalog } from "./place-catalog.mjs";
 import { buildSitemap, buildSitemapHtml, sitemapUrls } from "./sitemap-core.mjs";
-import { buildWebsiteSchema, buildWebPageSchema, buildPlaceSchema, serializeJsonLd } from "./structured-data.mjs";
+import { buildWebsiteSchema, buildWebPageSchema, buildPlaceSchema, buildWilayaContentsSchema, serializeJsonLd } from "./structured-data.mjs";
 import { buildDirectoryCollections, buildHomepageData, renderDirectoryLinks, renderHomepageDirectoryLinks } from "./directory-pages.mjs";
 
 const dist = path.resolve("dist/public");
@@ -124,6 +124,14 @@ for (const place of places) {
       longitude: parentWilaya.longitude,
     } : undefined,
   });
+  const wilayaContents = place.kind === "wilaya"
+    ? buildWilayaContentsSchema({ wilaya: place, communes: places, siteRoot })
+    : undefined;
+  if (wilayaContents) {
+    const wilayaPlaceNode = placeGraph["@graph"].find((node) => node["@id"] === canonical + "#place");
+    if (!wilayaPlaceNode) throw new Error("Missing wilaya Place node for " + place.canonicalPath);
+    wilayaPlaceNode.containsPlace = wilayaContents.containsPlace;
+  }
   const websiteNode = buildWebsiteSchema({ siteRoot });
   const pageNode = {
     ...buildWebPageSchema({
@@ -147,10 +155,11 @@ for (const place of places) {
       place.country,
     ].filter(Boolean).join(", "),
     about: { "@id": canonical + "#place" },
+    hasPart: wilayaContents?.hasPart,
   };
   const structuredData = serializeJsonLd({
     "@context": "https://schema.org",
-    "@graph": [websiteNode, pageNode, ...placeGraph["@graph"]],
+    "@graph": [websiteNode, pageNode, ...placeGraph["@graph"], ...(wilayaContents ? [wilayaContents.itemList] : [])],
   });
   const photo = place.image ? `<img src="${escapeHtml(siteRoot + place.image)}" alt="صورة ${escapeHtml(place.displayName)}" width="960" height="540" loading="eager" fetchpriority="high">` : "";
   const liveUrl = siteRoot + "global-weather/?lat=" + place.latitude + "&lon=" + place.longitude + "&name=" + encodeURIComponent(place.displayName);
@@ -175,8 +184,18 @@ for (const place of places) {
     ? '<nav aria-label="' + relatedHeading + '"><strong>' + relatedHeading + "</strong><ul>" + relatedLinks + "</ul></nav>"
     : '<section aria-labelledby="related-places"><h2 id="related-places">' + relatedHeading + "</h2><ul>" + relatedLinks + "</ul></section>";
   const noscript = '<noscript><main dir="rtl" lang="ar"><nav aria-label="مسار التنقل"><a href="' + siteRoot + '">الرئيسية</a> / <a href="' + siteRoot + directoryPath + '">' + directoryLabel + '</a>' + parentLink + ' / ' + escapeHtml(place.displayName) + '</nav><article><h1>' + escapeHtml(title) + '</h1>' + photo + '<p>' + escapeHtml(description) + ' تقع ' + escapeHtml(place.displayName) + ' في ' + escapeHtml(place.country) + escapeHtml(regionText) + '، وإحداثياتها المرجعية ' + place.latitude + ' شمالاً/جنوباً و' + place.longitude + ' شرقاً/غرباً.</p><p>تعرض الصفحة المواقع الجغرافية المسجلة للبلدية وروابط مستقلة لقراءة الطقس والتوقعات وفق إحداثيات كل موقع، ويمكن استخدام الاسم العربي أو اللاتيني للعثور عليها.</p>' + liveWeatherLink + relatedNav + '<p><a href="' + siteRoot + 'world-search/">البحث العالمي عن مدينة أخرى</a> · <a href="' + siteRoot + 'weather-map/">استكشاف خريطة الطقس</a></p></article></main></noscript>';
+  const wilayaFallback = place.kind === "wilaya"
+    ? '<main dir="rtl" lang="ar"><article><h1>طقس ولاية ' + escapeHtml(place.displayName) + ' اليوم</h1><p>' +
+      escapeHtml(description) + '</p><section aria-labelledby="wilaya-communes"><h2 id="wilaya-communes">بلديات ولاية ' +
+      escapeHtml(place.displayName) + '</h2><ul>' +
+      places.filter((commune) => commune.kind === "commune" && commune.wilayaSlug === place.slug)
+        .map((commune) => '<li><a href="' + escapeHtml(siteRoot + commune.canonicalPath + '/') + '">' +
+          escapeHtml(commune.displayName) + '</a></li>').join("") +
+      '</ul></section></article></main>'
+    : "";
   const page = setSeo(template, { title, description, canonical, image })
-    .replace("<body>", '<body>' + noscript + '<script type="application/ld+json">' + structuredData + "</script>");
+    .replace("<body>", '<body>' + noscript + '<script type="application/ld+json">' + structuredData + "</script>")
+    .replace('<div id="root"></div>', wilayaFallback ? '<div id="root">' + wilayaFallback + '</div>' : '<div id="root"></div>');
   const output = path.join(dist, place.canonicalPath);
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, "index.html"), page);
