@@ -94,8 +94,9 @@ export function buildCollectionSchema({
     url: canonical, name, description, language, websiteId: website,
     pageType: "CollectionPage", mainEntityId: listId, breadcrumbId,
   });
+  const websiteNode = buildWebsiteSchema({ siteRoot: root });
   const list = buildItemListSchema({ id: listId, name, items, numberOfItems, itemType: "Place" });
-  return { "@context": SCHEMA_CONTEXT, "@graph": [page, list] };
+  return { "@context": SCHEMA_CONTEXT, "@graph": [websiteNode, page, list] };
 }
 
 /**
