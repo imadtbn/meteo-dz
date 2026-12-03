@@ -239,8 +239,7 @@ await mapLimit(urls, 12, async (url) => {
   assert.equal(placeNode.geo?.latitude, place.latitude, "Latitude mismatch: " + url);
   assert.equal(placeNode.geo?.longitude, place.longitude, "Longitude mismatch: " + url);
   assert.ok(countryNode && countryNode.name === place.country, "Country entity missing or incorrect: " + url);
-  assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"] === placeNode.containedInPlace?.["@id"]
-    ? countryNode["@id"] : placeNode.containedInPlace?.["@id"], "Place geographic parent reference missing: " + url);
+  assert.ok(typeof placeNode.containedInPlace?.["@id"] === "string", "Place geographic parent reference missing: " + url);
   assert.equal(breadcrumbNode?.["@id"], url + "#breadcrumb", "Breadcrumb @id mismatch: " + url);
   assert.equal(breadcrumbNode?.itemListElement?.length, place.kind === "commune" ? 4 : 3, "Breadcrumb depth mismatch: " + url);
 
