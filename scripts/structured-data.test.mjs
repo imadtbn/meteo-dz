@@ -63,6 +63,11 @@ test("place graph retains Place, PostalAddress, GeoCoordinates and breadcrumb da
   assert.equal(placeNode.name, place.displayName);
   assert.equal(placeNode.address.addressCountry, "DZ");
   assert.deepEqual(placeNode.geo, { "@type": "GeoCoordinates", latitude: place.latitude, longitude: place.longitude });
+  assert.equal(placeNode.containedInPlace["@id"], root + "wilayas/" + place.wilayaSlug + "/#place");
+  const parent = graph["@graph"].find((node) => node["@id"] === placeNode.containedInPlace["@id"]);
+  assert.equal(parent["@type"], "AdministrativeArea");
+  assert.equal(parent.containedInPlace["@id"], root + "#country-dz");
+  assert.equal(graph["@graph"].find((node) => node["@type"] === "Country").name, "الجزائر");
   assert.equal(graph["@graph"].find((node) => node["@type"] === "BreadcrumbList").itemListElement.length, 4);
 });
 
@@ -90,4 +95,26 @@ test("invalid coordinates and incomplete list entries fail fast", () => {
     canonicalUrl: root + "x/", siteRoot: root, place: { ...place, latitude: 999 },
   }), /valid geographic coordinates/);
   assert.throws(() => buildItemListSchema({ id: root + "#list", name: "x", items: [{ name: "missing url" }] }), /canonical URL/);
+});
+
+test("wilaya and capital places connect to their country entities", () => {
+  const wilaya = buildPlaceSchema({
+    canonicalUrl: root + "wilayas/adrar/", siteRoot: root,
+    place: { kind: "wilaya", displayName: "أدرار", country: "الجزائر", countryCode: "DZ", latitude: 27.87, longitude: -0.29 },
+    directoryPath: "wilayas/", directoryLabel: "ولايات الجزائر",
+    parentCountry: { name: "الجزائر", code: "DZ" },
+  });
+  const wilayaNode = wilaya["@graph"].find((node) => node["@id"] === root + "wilayas/adrar/#place");
+  assert.deepEqual(wilayaNode["@type"], ["Place", "AdministrativeArea"]);
+  assert.equal(wilayaNode.containedInPlace["@id"], root + "#country-dz");
+
+  const capital = buildPlaceSchema({
+    canonicalUrl: root + "world-capitals/dakar/", siteRoot: root,
+    place: { kind: "world-capital", displayName: "داكار", country: "السنغال", countryCode: "SN", latitude: 14.7167, longitude: -17.4677 },
+    directoryPath: "world-capitals/", directoryLabel: "عواصم العالم",
+    parentCountry: { name: "السنغال", code: "SN" },
+  });
+  const capitalNode = capital["@graph"].find((node) => node["@id"] === root + "world-capitals/dakar/#place");
+  assert.equal(capitalNode.containedInPlace["@id"], root + "#country-sn");
+  assert.equal(capital["@graph"].find((node) => node["@type"] === "Country").name, "السنغال");
 });
