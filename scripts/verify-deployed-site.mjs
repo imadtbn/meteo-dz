@@ -221,16 +221,44 @@ await mapLimit(urls, 12, async (url) => {
   const jsonLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   const jsonLd = JSON.parse(jsonLdMatch[1]);
   assert.equal(jsonLd["@context"], "https://schema.org", "Unexpected JSON-LD context: " + url);
-  const webPageNode = jsonLd["@graph"]?.find((node) => node["@type"] === "WebPage");
-  const placeNode = webPageNode?.about;
-  const breadcrumbNode = jsonLd["@graph"]?.find((node) => node["@type"] === "BreadcrumbList");
+  const graph = jsonLd["@graph"] || [];
+  const webPageNode = graph.find((node) => node["@type"] === "WebPage");
+  const placeNode = graph.find((node) => node["@id"] === url + "#place");
+  const websiteNode = graph.find((node) => node["@type"] === "WebSite");
+  const countryNode = graph.find((node) => node["@type"] === "Country");
+  const breadcrumbNode = graph.find((node) => node["@type"] === "BreadcrumbList");
   assert.equal(webPageNode?.url, url, "WebPage structured URL mismatch: " + url);
-  assert.equal(placeNode?.["@type"], "Place", "Place entity missing: " + url);
-  assert.equal(placeNode?.geo?.latitude, place.latitude, "Latitude mismatch: " + url);
-  assert.equal(placeNode?.geo?.longitude, place.longitude, "Longitude mismatch: " + url);
+  assert.equal(webPageNode?.["@id"], url + "#webpage", "WebPage @id mismatch: " + url);
+  assert.equal(webPageNode?.isPartOf?.["@id"], expectedRoot + "#website", "WebPage must reference the canonical WebSite: " + url);
+  assert.equal(websiteNode?.["@id"], expectedRoot + "#website", "Canonical WebSite entity missing: " + url);
+  assert.equal(webPageNode?.about?.["@id"], placeNode?.["@id"], "WebPage about must reference its Place entity: " + url);
+  assert.equal(webPageNode?.mainEntity?.["@id"], placeNode?.["@id"], "WebPage mainEntity must reference its Place entity: " + url);
+  assert.ok(placeNode, "Place entity missing: " + url);
+  const placeTypes = Array.isArray(placeNode["@type"]) ? placeNode["@type"] : [placeNode["@type"]];
+  assert.ok(placeTypes.includes("Place"), "Place type missing: " + url);
+  assert.equal(placeNode.geo?.latitude, place.latitude, "Latitude mismatch: " + url);
+  assert.equal(placeNode.geo?.longitude, place.longitude, "Longitude mismatch: " + url);
+  assert.ok(countryNode && countryNode.name === place.country, "Country entity missing or incorrect: " + url);
+  assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"] === placeNode.containedInPlace?.["@id"]
+    ? countryNode["@id"] : placeNode.containedInPlace?.["@id"], "Place geographic parent reference missing: " + url);
+  assert.equal(breadcrumbNode?.["@id"], url + "#breadcrumb", "Breadcrumb @id mismatch: " + url);
   assert.equal(breadcrumbNode?.itemListElement?.length, place.kind === "commune" ? 4 : 3, "Breadcrumb depth mismatch: " + url);
 
+  if (place.kind === "wilaya") {
+    assert.ok(placeTypes.includes("AdministrativeArea"), "Wilaya must be an AdministrativeArea: " + place.slug);
+    assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"], "Wilaya must reference Algeria: " + place.slug);
+  }
+  if (place.kind === "arab-capital" || place.kind === "world-capital") {
+    assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"], "Capital must reference its country: " + place.slug);
+  }
+
   if (place.kind === "commune") {
+    const expectedWilayaId = expectedRoot + "wilayas/" + place.wilayaSlug + "/#place";
+    const parentWilaya = graph.find((node) => node["@id"] === expectedWilayaId);
+    assert.ok(parentWilaya, "Commune graph must include its parent wilaya entity: " + place.slug);
+    assert.equal(parentWilaya["@type"], "AdministrativeArea", "Commune parent must be an AdministrativeArea: " + place.slug);
+    assert.equal(placeNode.containedInPlace?.["@id"], expectedWilayaId, "Commune must reference its parent wilaya: " + place.slug);
+    assert.equal(parentWilaya.containedInPlace?.["@id"], countryNode["@id"], "Parent wilaya must reference Algeria: " + place.slug);
     assert.ok(place.wilayaSlug && place.wilayaId, "Commune is missing its parent wilaya: " + place.slug);
     assert.ok(html.includes("/wilayas/" + place.wilayaSlug + "/"), "Commune page is not linked to its parent wilaya: " + place.slug);
     assert.ok(html.includes("دليل البلديات"), "Commune page is missing its national directory link: " + place.slug);
