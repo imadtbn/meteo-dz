@@ -160,7 +160,7 @@ export function buildPlaceSchema({
   const placeId = canonical + "#place";
   const breadcrumbId = canonical + "#breadcrumb";
   const placeNode = {
-    "@type": isWilaya ? "AdministrativeArea" : "Place",
+    "@type": isWilaya ? ["Place", "AdministrativeArea"] : "Place",
     "@id": placeId,
     name: place.displayName,
     alternateName: clean(place.englishName),
