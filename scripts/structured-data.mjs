@@ -70,7 +70,7 @@ export function buildItemListSchema({ id, name, items, itemType = "Thing", numbe
     return {
       "@type": "ListItem",
       position: index + 1,
-      item: { "@type": itemType, "@id": url + "#" + (itemType === "Place" ? "place" : "item"), name: entry.name, url },
+      item: { "@type": itemType, "@id": url + "#" + (itemType === "Place" ? "place" : ["WebPage", "CollectionPage"].includes(itemType) ? "webpage" : "item"), name: entry.name, url },
     };
   });
   return {
