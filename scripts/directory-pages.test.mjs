@@ -62,7 +62,9 @@ test("homepage exposes all five directories in HTML and connected JSON-LD", () =
   const html = renderHomepageDirectoryLinks(collections);
   const schema = buildHomepageData(root, collections);
   assert.equal((html.match(/<a href=/g) || []).length, 5);
-  assert.equal(schema["@graph"].find((node) => node["@type"] === "ItemList").numberOfItems, 5);
+  const directoryList = schema["@graph"].find((node) => node["@type"] === "ItemList");
+  assert.equal(directoryList.numberOfItems, 5);
+  assert.ok(directoryList.itemListElement.every((entry) => entry.item["@id"] === entry.item.url + "#webpage"));
   assert.equal(schema["@graph"].find((node) => node["@type"] === "WebPage").mainEntity["@id"], root + "#directory-list");
   for (const collection of collections) assert.ok(html.includes('href="' + collection.url + '"'));
 });
