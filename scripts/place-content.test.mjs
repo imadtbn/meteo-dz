@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import test from "node:test";
+import assert from "node:assert/strict";
 import { buildPlaceContent, distanceKm } from "./place-content.mjs";
 
 const places = [
@@ -8,35 +9,33 @@ const places = [
   { kind: "commune", slug: "oran-oran", displayName: "وهران", wilayaSlug: "oran", latitude: 35.6969, longitude: -0.6331, locations: [{ id: "4" }] },
 ];
 
-describe("place-specific geographic content", () => {
-  it("builds wilaya copy from its real region, code, phone prefix and child records", () => {
-    const content = buildPlaceContent(places[0], places);
-    expect(content.paragraphs.join(" ")).toContain("الأوراس");
-    expect(content.facts).toContain("الرمز الإداري: 05");
-    expect(content.facts).toContain("مفتاح الهاتف: 033");
-    expect(content.facts).toContain("عدد صفحات البلديات التابعة: 2");
-    expect(content.facts).toContain("عدد سجلات المواقع البلدية: 3");
-  });
+test("wilaya content uses source region, administrative code, phone prefix and child counts", () => {
+  const content = buildPlaceContent(places[0], places);
+  assert.ok(content.paragraphs.join(" ").includes("الأوراس"));
+  assert.ok(content.facts.includes("الرمز الإداري: 05"));
+  assert.ok(content.facts.includes("مفتاح الهاتف: 033"));
+  assert.ok(content.facts.includes("عدد صفحات البلديات التابعة: 2"));
+  assert.ok(content.facts.includes("عدد سجلات المواقع البلدية: 3"));
+});
 
-  it("builds commune copy with its parent, postal code and independent locations", () => {
-    const content = buildPlaceContent(places[1], places);
-    expect(content.parent.slug).toBe("batna");
-    expect(content.facts).toContain("الرمز البريدي: 05001");
-    expect(content.facts).toContain("عدد سجلات المواقع والإحداثيات: 1");
-  });
+test("commune content links its parent and retains postal and coordinate records", () => {
+  const content = buildPlaceContent(places[1], places);
+  assert.equal(content.parent.slug, "batna");
+  assert.ok(content.facts.includes("الرمز البريدي: 05001"));
+  assert.ok(content.facts.includes("عدد سجلات المواقع والإحداثيات: 1"));
+});
 
-  it("links to nearest communes in the same wilaya using approximate coordinate distance", () => {
-    const content = buildPlaceContent(places[1], places);
-    expect(content.nearby.map((item) => item.slug)).toEqual(["barika-batna"]);
-    expect(content.nearby[0].distanceKm).toBeGreaterThan(0);
-    expect(content.nearby.some((item) => item.slug === "oran-oran")).toBe(false);
-  });
+test("commune related links are the nearest records within the same wilaya", () => {
+  const content = buildPlaceContent(places[1], places);
+  assert.deepEqual(content.nearby.map((item) => item.slug), ["barika-batna"]);
+  assert.ok(content.nearby[0].distanceKm > 0);
+  assert.ok(content.nearby.every((item) => item.wilayaSlug === "batna"));
+});
 
-  it("calculates geographic distance without claiming road distance", () => {
-    expect(distanceKm({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 1 })).toBeCloseTo(111.2, 0);
-  });
+test("distance uses geographic coordinates", () => {
+  assert.ok(Math.abs(distanceKm({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 1 }) - 111.2) < 1);
+});
 
-  it("fails when a commune has no canonical parent wilaya", () => {
-    expect(() => buildPlaceContent({ ...places[1], wilayaSlug: "missing" }, places)).toThrow(/Missing parent wilaya/);
-  });
+test("communes without a canonical parent wilaya fail fast", () => {
+  assert.throws(() => buildPlaceContent({ ...places[1], wilayaSlug: "missing" }, places), /Missing parent wilaya/);
 });
