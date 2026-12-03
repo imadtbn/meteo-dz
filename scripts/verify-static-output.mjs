@@ -348,7 +348,7 @@ for (const place of places) {
   }
   if (place.image) {
     assert.ok(html.includes('fetchpriority="high"') && html.includes(place.image), "Primary city image missing: " + place.slug);
-    assert.equal(webPageNode?.primaryImageOfPage?.contentUrl, "https://imadtbn.github.io/meteo-dz/" + place.image, "JSON-LD image URL mismatch: " + place.slug);
+    assert.equal(webPageNode?.primaryImageOfPage?.contentUrl, new URL(place.image, expectedRoot).href, "JSON-LD image URL mismatch: " + place.slug);
   }
   assert.ok(urls.includes("https://imadtbn.github.io/meteo-dz/" + place.canonicalPath + "/"));
   if (place.image) await stat(path.join(root, place.image));
