@@ -283,14 +283,29 @@ for (const place of places) {
   assert.ok(jsonLdMatch, "JSON-LD script missing: " + place.slug);
   const jsonLd = JSON.parse(jsonLdMatch[1]);
   assert.equal(jsonLd["@context"], "https://schema.org", "Unexpected JSON-LD context: " + place.slug);
-  const webPageNode = jsonLd["@graph"]?.find((node) => node["@type"] === "WebPage");
-  const breadcrumbNode = jsonLd["@graph"]?.find((node) => node["@type"] === "BreadcrumbList");
+  const graph = jsonLd["@graph"] || [];
+  const webPageNode = graph.find((node) => node["@type"] === "WebPage");
+  const placeNode = graph.find((node) => node["@id"] === "https://imadtbn.github.io/meteo-dz/" + place.canonicalPath + "/#place");
+  const breadcrumbNode = graph.find((node) => node["@type"] === "BreadcrumbList");
+  const websiteNode = graph.find((node) => node["@type"] === "WebSite");
+  const countryNode = graph.find((node) => node["@type"] === "Country");
   assert.equal(webPageNode?.url, "https://imadtbn.github.io/meteo-dz/" + place.canonicalPath + "/", "WebPage canonical URL mismatch: " + place.slug);
-  assert.equal(webPageNode?.about?.["@type"], "Place", "Place entity missing from WebPage: " + place.slug);
-  assert.equal(webPageNode?.about?.geo?.latitude, place.latitude, "Place latitude mismatch: " + place.slug);
-  assert.equal(webPageNode?.about?.geo?.longitude, place.longitude, "Place longitude mismatch: " + place.slug);
+  assert.equal(webPageNode?.isPartOf?.["@id"], expectedRoot + "#website", "Place page must reference the canonical WebSite: " + place.slug);
+  assert.ok(websiteNode && websiteNode["@id"] === expectedRoot + "#website", "Canonical WebSite node missing: " + place.slug);
+  assert.equal(webPageNode?.about?.["@id"], placeNode?.["@id"], "WebPage must reference its standalone Place entity: " + place.slug);
+  assert.equal(webPageNode?.mainEntity?.["@id"], placeNode?.["@id"], "WebPage mainEntity must reference its Place: " + place.slug);
+  assert.ok(placeNode, "Standalone geographic entity missing: " + place.slug);
+  assert.equal(placeNode.geo?.latitude, place.latitude, "Place latitude mismatch: " + place.slug);
+  assert.equal(placeNode.geo?.longitude, place.longitude, "Place longitude mismatch: " + place.slug);
+  assert.ok(countryNode && countryNode.name === place.country, "Country entity missing or incorrect: " + place.slug);
+  assert.ok(placeNode.containedInPlace?.["@id"], "Geographic parent relationship missing: " + place.slug);
   assert.equal(breadcrumbNode?.itemListElement?.length, place.kind === "commune" ? 4 : 3, "Breadcrumb depth mismatch: " + place.slug);
   if (place.kind === "commune") {
+    const expectedWilayaId = expectedRoot + "wilayas/" + place.wilayaSlug + "/#place";
+    const wilayaNode = graph.find((node) => node["@id"] === expectedWilayaId);
+    assert.ok(wilayaNode && wilayaNode["@type"] === "AdministrativeArea", "Commune must embed its canonical parent wilaya entity: " + place.slug);
+    assert.equal(placeNode.containedInPlace?.["@id"], expectedWilayaId, "Commune must be contained in its canonical wilaya entity: " + place.slug);
+    assert.equal(wilayaNode.containedInPlace?.["@id"], countryNode["@id"], "Parent wilaya must link to Algeria: " + place.slug);
     assert.ok(place.wilayaSlug && place.wilayaId, "Commune must be linked to a known wilaya: " + place.slug);
     assert.ok(html.includes("/wilayas/" + place.wilayaSlug + "/"), "Commune page must link to its wilaya: " + place.slug);
     assert.ok(html.includes('href="https://imadtbn.github.io/meteo-dz/wilayas/' + place.wilayaSlug + '/">ولاية '), "Commune breadcrumb/parent link must use the canonical wilaya URL: " + place.slug);
@@ -320,11 +335,16 @@ for (const place of places) {
   }
   assert.ok(html.includes("related-place-link"), "Related internal links missing: " + place.slug);
   if (place.kind === "wilaya") {
+    assert.equal(placeNode["@type"], "AdministrativeArea", "Wilaya must be typed as an AdministrativeArea: " + place.slug);
+    assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"], "Wilaya must be contained in Algeria: " + place.slug);
     const legacyWilaya = await load(path.join("weather", place.slug, "index.html"));
     assert.ok(legacyWilaya.includes('rel="canonical" href="https://imadtbn.github.io/meteo-dz/' + place.canonicalPath + '/"'), "Old wilaya route must canonicalize to /wilayas/:slug: " + place.slug);
     assert.ok(legacyWilaya.includes('http-equiv="refresh"') && legacyWilaya.includes("window.location.replace"), "Old wilaya route must redirect: " + place.slug);
     assert.ok(legacyWilaya.includes('name="robots" content="noindex,follow"'), "Legacy wilaya redirects must remain noindex: " + place.slug);
     assert.ok(!urls.includes(expectedRoot + "weather/" + place.slug + "/"), "Legacy wilaya redirects must not appear in the sitemap: " + place.slug);
+  }
+  if (place.kind === "arab-capital" || place.kind === "world-capital") {
+    assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"], "Capital must be linked to its country entity: " + place.slug);
   }
   if (place.image) {
     assert.ok(html.includes('fetchpriority="high"') && html.includes(place.image), "Primary city image missing: " + place.slug);
