@@ -1,0 +1,163 @@
+/**
+ * Shared Schema.org JSON-LD builders.
+ *
+ * This module is intentionally data-source agnostic: callers must pass canonical
+ * URLs and records from the existing place catalog. It never creates slugs.
+ */
+const SCHEMA_CONTEXT = "https://schema.org";
+
+const clean = (value) => value === undefined || value === null || value === "" ? undefined : value;
+const absoluteUrl = (value, siteRoot) => {
+  if (!value) return undefined;
+  try { return new URL(value, siteRoot).href; }
+  catch { throw new TypeError("Invalid structured-data URL: " + value); }
+};
+
+export function buildWebsiteSchema({ siteRoot, name = "مرصد الأطلس للطقس", language = "ar-DZ" }) {
+  const url = absoluteUrl(siteRoot, siteRoot);
+  if (!url) throw new TypeError("siteRoot is required");
+  return {
+    "@type": "WebSite",
+    "@id": url + "#website",
+    name,
+    url,
+    inLanguage: language,
+  };
+}
+
+export function buildWebPageSchema({
+  url, name, description, language = "ar-DZ", websiteId,
+  pageType = "WebPage", primaryImage, mainEntityId, breadcrumbId,
+}) {
+  const canonical = absoluteUrl(url, url);
+  if (!canonical || !name) throw new TypeError("A canonical URL and page name are required");
+  return {
+    "@type": pageType,
+    "@id": canonical + "#webpage",
+    url: canonical,
+    name,
+    description: clean(description),
+    inLanguage: language,
+    isPartOf: websiteId ? { "@id": websiteId } : undefined,
+    primaryImageOfPage: primaryImage ? { "@type": "ImageObject", contentUrl: absoluteUrl(primaryImage, canonical) } : undefined,
+    mainEntity: mainEntityId ? { "@id": mainEntityId } : undefined,
+    breadcrumb: breadcrumbId ? { "@id": breadcrumbId } : undefined,
+  };
+}
+
+export function buildBreadcrumbSchema({ id, items }) {
+  if (!id || !Array.isArray(items) || items.length === 0) throw new TypeError("Breadcrumb id and non-empty items are required");
+  return {
+    "@type": "BreadcrumbList",
+    "@id": id,
+    itemListElement: items.map((entry, index) => {
+      if (!entry?.name || !entry?.url) throw new TypeError("Each breadcrumb requires a name and URL");
+      return {
+        "@type": "ListItem",
+        position: index + 1,
+        name: entry.name,
+        item: absoluteUrl(entry.url, entry.url),
+      };
+    }),
+  };
+}
+
+export function buildItemListSchema({ id, name, items, itemType = "Thing", numberOfItems }) {
+  if (!id || !name || !Array.isArray(items)) throw new TypeError("ItemList id, name and items are required");
+  const elements = items.map((entry, index) => {
+    const url = absoluteUrl(entry?.url, entry?.url);
+    if (!url || !entry?.name) throw new TypeError("Each ItemList entry requires a name and canonical URL");
+    return {
+      "@type": "ListItem",
+      position: index + 1,
+      item: { "@type": itemType, "@id": url + "#" + (itemType === "Place" ? "place" : "item"), name: entry.name, url },
+    };
+  });
+  return {
+    "@type": "ItemList",
+    "@id": id,
+    name,
+    numberOfItems: Number.isInteger(numberOfItems) ? numberOfItems : elements.length,
+    itemListElement: elements,
+  };
+}
+
+export function buildCollectionSchema({
+  url, name, description, items, language = "ar-DZ", siteRoot,
+  websiteId, itemListId, breadcrumbId, numberOfItems,
+}) {
+  const canonical = absoluteUrl(url, siteRoot || url);
+  const root = absoluteUrl(siteRoot || url, siteRoot || url);
+  const website = websiteId || root + "#website";
+  const listId = itemListId || canonical + "#itemlist";
+  const page = buildWebPageSchema({
+    url: canonical, name, description, language, websiteId: website,
+    pageType: "CollectionPage", mainEntityId: listId, breadcrumbId,
+  });
+  const websiteNode = buildWebsiteSchema({ siteRoot: root });
+  const list = buildItemListSchema({ id: listId, name, items, numberOfItems, itemType: "Place" });
+  return { "@context": SCHEMA_CONTEXT, "@graph": [websiteNode, page, list] };
+}
+
+/**
+ * Build the place and breadcrumb nodes used by prerendered geographic pages.
+ * Existing page-level WebPage fields remain the caller's responsibility and
+ * can be retained with mergeStructuredData().
+ */
+export function buildPlaceSchema({ canonicalUrl, place, siteRoot, directoryPath, directoryLabel }) {
+  const canonical = absoluteUrl(canonicalUrl, siteRoot);
+  if (!canonical || !place?.displayName || !Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) {
+    throw new TypeError("Place requires canonicalUrl, displayName and valid coordinates");
+  }
+  const isCommune = place.kind === "commune";
+  const breadcrumbItems = [
+    { name: "الرئيسية", url: siteRoot },
+    { name: directoryLabel || "الدليل", url: absoluteUrl(directoryPath || "", siteRoot) },
+  ];
+  if (isCommune && place.region && place.wilayaSlug) {
+    breadcrumbItems.push({ name: "ولاية " + place.region, url: absoluteUrl("wilayas/" + place.wilayaSlug + "/", siteRoot) });
+  }
+  breadcrumbItems.push({ name: place.displayName, url: canonical });
+  const placeId = canonical + "#place";
+  const breadcrumbId = canonical + "#breadcrumb";
+  const placeNode = {
+    "@type": "Place",
+    "@id": placeId,
+    name: place.displayName,
+    alternateName: clean(place.englishName),
+    address: {
+      "@type": "PostalAddress",
+      addressCountry: clean(place.countryCode),
+      addressLocality: isCommune ? place.displayName : clean(place.country),
+      addressRegion: isCommune ? clean(place.region) : undefined,
+    },
+    geo: { "@type": "GeoCoordinates", latitude: place.latitude, longitude: place.longitude },
+  };
+  return {
+    "@context": SCHEMA_CONTEXT,
+    "@graph": [placeNode, buildBreadcrumbSchema({ id: breadcrumbId, items: breadcrumbItems })],
+  };
+}
+
+/**
+ * Merge additions without replacing any existing node sharing its @id.
+ * Existing graph nodes are preserved byte-for-byte at the object level.
+ */
+export function mergeStructuredData(existing, additions) {
+  const existingNodes = existing?.["@graph"] || (existing && existing["@type"] ? [existing] : []);
+  const addedNodes = additions?.["@graph"] || (additions && additions["@type"] ? [additions] : []);
+  const merged = [...existingNodes];
+  const knownIds = new Set(existingNodes.map((node) => node?.["@id"]).filter(Boolean));
+  for (const node of addedNodes) {
+    if (!node || typeof node !== "object") throw new TypeError("Structured data nodes must be objects");
+    if (node["@id"] && knownIds.has(node["@id"])) continue;
+    merged.push(node);
+    if (node["@id"]) knownIds.add(node["@id"]);
+  }
+  return { "@context": SCHEMA_CONTEXT, "@graph": merged };
+}
+
+export function serializeJsonLd(schema) {
+  if (!schema || typeof schema !== "object") throw new TypeError("A JSON-LD object is required");
+  return JSON.stringify(schema).replace(/</g, "\\u003c");
+}
