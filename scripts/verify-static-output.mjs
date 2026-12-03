@@ -218,25 +218,25 @@ const directoryCoverage = [
   { slug: "arab-capitals", kind: "arab-capital", count: 22 },
   { slug: "world-capitals", kind: "world-capital", count: 195 },
 ];
-const homepageNoScript = homepage.match(/<noscript><main dir="rtl" lang="ar">([\\s\\S]*?)<\\/main><\\/noscript>/);
+const homepageNoScript = homepage.match(/<noscript><main dir="rtl" lang="ar">([\s\S]*?)<\/main><\/noscript>/);
 assert.ok(homepageNoScript, "Homepage must expose crawlable directory links in its initial HTML");
 const homepageDirectoryUrls = [...homepageNoScript[1].matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
 assert.equal(homepageDirectoryUrls.length, 5, "Homepage must link all five primary directories");
-const homepageJsonLdMatch = homepage.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/);
+const homepageJsonLdMatch = homepage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 assert.ok(homepageJsonLdMatch, "Homepage JSON-LD is missing");
 const homepageJsonLd = JSON.parse(homepageJsonLdMatch[1]);
 const homepageDirectoryList = homepageJsonLd["@graph"]?.find((node) => node["@type"] === "ItemList");
 assert.equal(homepageDirectoryList?.numberOfItems, 5, "Homepage JSON-LD must enumerate all five directories");
 for (const directory of directoryCoverage) {
   const html = await load(path.join(directory.slug, "index.html"));
-  const noScript = html.match(/<noscript><main dir="rtl" lang="ar">([\\s\\S]*?)<\\/main><\\/noscript>/);
+  const noScript = html.match(/<noscript><main dir="rtl" lang="ar">([\s\S]*?)<\/main><\/noscript>/);
   assert.ok(noScript, "Directory must expose static HTML links: " + directory.slug);
   const actualUrls = [...noScript[1].matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
   const expectedUrls = places.filter((place) => place.kind === directory.kind)
     .map((place) => expectedRoot + place.canonicalPath + "/");
   assert.equal(expectedUrls.length, directory.count, "Canonical source count mismatch: " + directory.slug);
   assert.deepEqual(actualUrls, expectedUrls, "HTML directory links must exactly match canonical routes: " + directory.slug);
-  const schemaMatch = html.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/);
+  const schemaMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   assert.ok(schemaMatch, "Directory JSON-LD is missing: " + directory.slug);
   const schema = JSON.parse(schemaMatch[1]);
   const graph = schema["@graph"] || [];
