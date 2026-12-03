@@ -105,7 +105,7 @@ test("wilaya and capital places connect to their country entities", () => {
     parentCountry: { name: "الجزائر", code: "DZ" },
   });
   const wilayaNode = wilaya["@graph"].find((node) => node["@id"] === root + "wilayas/adrar/#place");
-  assert.equal(wilayaNode["@type"], "AdministrativeArea");
+  assert.deepEqual(wilayaNode["@type"], ["Place", "AdministrativeArea"]);
   assert.equal(wilayaNode.containedInPlace["@id"], root + "#country-dz");
 
   const capital = buildPlaceSchema({
