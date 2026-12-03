@@ -3,7 +3,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildPlaceCatalog } from "./place-catalog.mjs";
 import { buildSitemap, buildSitemapHtml, sitemapUrls } from "./sitemap-core.mjs";
-import { serializeJsonLd } from "./structured-data.mjs";
+import { buildWebsiteSchema, buildWebPageSchema, buildPlaceSchema, serializeJsonLd } from "./structured-data.mjs";
 import { buildDirectoryCollections, buildHomepageData, renderDirectoryLinks, renderHomepageDirectoryLinks } from "./directory-pages.mjs";
 
 const dist = path.resolve("dist/public");
@@ -98,45 +98,57 @@ for (const place of places) {
   const relatedPlaces = (relatedCandidates.length ? relatedCandidates : places.filter((candidate) => candidate.slug !== place.slug && candidate.kind === place.kind)).slice(0, 6);
   const directoryPath = place.kind === "commune" ? "communes/" : place.kind === "wilaya" ? "wilayas/" : place.kind === "arab-capital" ? "arab-capitals/" : "world-capitals/";
   const directoryLabel = place.kind === "commune" ? "دليل البلديات" : place.kind === "wilaya" ? "دليل الولايات" : place.kind === "arab-capital" ? "العواصم العربية" : "عواصم العالم";
-  const structuredData = JSON.stringify({
+  const parentWilaya = place.kind === "commune"
+    ? places.find((candidate) => candidate.kind === "wilaya" && candidate.slug === place.wilayaSlug)
+    : undefined;
+  if (place.kind === "commune" && !parentWilaya) {
+    throw new Error("Missing canonical wilaya parent for commune: " + place.canonicalPath);
+  }
+  const parentCountry = {
+    name: place.kind === "wilaya" || place.kind === "commune" ? "الجزائر" : place.country,
+    code: place.kind === "wilaya" || place.kind === "commune" ? "DZ" : place.countryCode,
+  };
+  const placeGraph = buildPlaceSchema({
+    canonicalUrl: canonical,
+    siteRoot,
+    place,
+    directoryPath,
+    directoryLabel,
+    parentCountry,
+    parentPlace: parentWilaya ? {
+      name: parentWilaya.displayName,
+      canonicalUrl: siteRoot + parentWilaya.canonicalPath + "/",
+      latitude: parentWilaya.latitude,
+      longitude: parentWilaya.longitude,
+    } : undefined,
+  });
+  const websiteNode = buildWebsiteSchema({ siteRoot });
+  const pageNode = {
+    ...buildWebPageSchema({
+      url: canonical,
+      name: title,
+      description,
+      websiteId: websiteNode["@id"],
+      primaryImage: place.image ? image : undefined,
+      mainEntityId: canonical + "#place",
+      breadcrumbId: canonical + "#breadcrumb",
+    }),
+    keywords: [
+      place.displayName,
+      place.englishName,
+      "الطقس في " + place.displayName,
+      "حالة الطقس " + place.displayName,
+      "weather " + place.englishName,
+      "forecast " + place.englishName,
+      place.kind === "commune" ? "بلدية " + place.displayName : "",
+      place.kind === "wilaya" ? "ولاية " + place.displayName : "",
+      place.country,
+    ].filter(Boolean).join(", "),
+    about: { "@id": canonical + "#place" },
+  };
+  const structuredData = serializeJsonLd({
     "@context": "https://schema.org",
-    "@graph": [
-      {
-    "@type": "WebPage",
-    "@id": canonical + "#webpage",
-    name: title,
-    description,
-    url: canonical,
-    inLanguage: "ar-DZ",
-    isPartOf: { "@type": "WebSite", name: "مرصد الأطلس للطقس", url: siteRoot },
-    primaryImageOfPage: place.image ? { "@type": "ImageObject", contentUrl: image, caption: "صورة " + place.displayName } : undefined,
-    keywords: [place.displayName, place.englishName, "الطقس في " + place.displayName, "حالة الطقس " + place.displayName, "weather " + place.englishName, "forecast " + place.englishName].filter(Boolean).join(", "),
-    breadcrumb: { "@id": canonical + "#breadcrumb" },
-    mainEntity: { "@id": canonical + "#place" },
-    about: {
-      "@type": "Place",
-      "@id": canonical + "#place",
-      name: place.displayName,
-      alternateName: place.englishName || undefined,
-      address: { "@type": "PostalAddress", addressCountry: place.countryCode || undefined, addressLocality: place.kind === "commune" ? place.displayName : place.country, addressRegion: place.kind === "commune" ? place.region : undefined },
-      geo: { "@type": "GeoCoordinates", latitude: place.latitude, longitude: place.longitude },
-    },
-      },
-      {
-        "@type": "BreadcrumbList",
-        "@id": canonical + "#breadcrumb",
-        itemListElement: place.kind === "commune" ? [
-          { "@type": "ListItem", position: 1, name: "الرئيسية", item: siteRoot },
-          { "@type": "ListItem", position: 2, name: "دليل البلديات", item: siteRoot + "communes/" },
-          { "@type": "ListItem", position: 3, name: "ولاية " + place.region, item: siteRoot + "wilayas/" + place.wilayaSlug + "/" },
-          { "@type": "ListItem", position: 4, name: place.displayName, item: canonical },
-        ] : [
-          { "@type": "ListItem", position: 1, name: "الرئيسية", item: siteRoot },
-          { "@type": "ListItem", position: 2, name: place.kind === "wilaya" ? "ولايات الجزائر" : place.kind === "arab-capital" ? "العواصم العربية" : "عواصم العالم", item: siteRoot + directoryPath },
-          { "@type": "ListItem", position: 3, name: place.displayName, item: canonical },
-        ],
-      },
-    ],
+    "@graph": [websiteNode, pageNode, ...placeGraph["@graph"]],
   });
   const photo = place.image ? `<img src="${escapeHtml(siteRoot + place.image)}" alt="صورة ${escapeHtml(place.displayName)}" width="960" height="540" loading="eager" fetchpriority="high">` : "";
   const liveUrl = siteRoot + "global-weather/?lat=" + place.latitude + "&lon=" + place.longitude + "&name=" + encodeURIComponent(place.displayName);
