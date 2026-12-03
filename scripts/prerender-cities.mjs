@@ -66,7 +66,7 @@ function setSeo(html, { title, description, canonical, image = siteRoot + "socia
 
 const homepageSchema = buildHomepageData(siteRoot, directoryCollections);
 const homepageLinks = renderHomepageDirectoryLinks(directoryCollections);
-const homepageDescription = "تابع حالة الطقس في الجزائر والولايات والبلديات، واستكشف عواصم الدول العربية والعالمية عبر صفحات محلية مستقلة تعرض درجات الحرارة والتوقعات والرياح والأمطار ومعلومات الموقع.";
+const homepageDescription = "تابع الطقس في الجزائر والولايات والبلديات، واستكشف 22 عاصمة عربية و195 عاصمة عالمية عبر صفحات مستقلة تعرض درجات الحرارة والتوقعات والرياح والأمطار.";
 const homepageFallback = '<main dir="rtl" lang="ar"><section class="hero-band"><div class="hero-content"><span class="eyebrow">مرصد الأطلس · الطقس الجزائري والعالمي</span><h1>الطقس في الجزائر وعواصم العالم</h1><p>' + escapeHtml(homepageDescription) + '</p><p>اختر موقعك الجغرافي أو ابحث عن مدينة لمراجعة القراءة الحالية والتوقعات المحلية.</p></div></section><section class="dashboard-shell"><div class="section-intro"><span>أدلة الطقس والجغرافيا</span><h2>استكشف الولايات والبلديات والعواصم</h2><p>تضم الأدلة صفحات مستقلة مرتبطة بالموقع الجغرافي، وتساعدك على الانتقال من دليل البلد أو المنطقة إلى صفحة المدينة أو الولاية المقصودة.</p></div>' + homepageLinks + '</section></main>';
 const homepageHtml = setSeo(template, {
   title: "الطقس الجزائري والعالمي — مرصد الأطلس",
