@@ -8,6 +8,7 @@ import { WilayaCard } from "@/components/WilayaCard";
 import { CitySearch } from "@/components/CitySearch";
 import { filterWilayas, globalWeatherLink, type GlobalPlace } from "@/lib/citySearch";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
+import { PlaceContext } from "@/components/PlaceContext";
 import { ALGERIAN_CITIES, getCityBySlug, type AlgerianCity } from "@/data/cities";
 import { fetchWeather, formatDay, formatHour, getAdvice, getWeatherCondition, type WeatherReading, windDirectionArabic } from "@/lib/weather";
 import { useFavoriteCities } from "@/hooks/useFavoriteCities";
@@ -20,7 +21,7 @@ const WeatherInsights = lazy(() => import("@/components/WeatherInsights").then((
 
 const WeatherShareDialog = lazy(() => import("@/components/WeatherShareDialog"));
 
-type HomeProps = { forcedCity?: AlgerianCity; detail?: boolean; communeLocations?: AlgerianCommune["locations"]; primaryCommuneLocationId?: string };
+type HomeProps = { forcedCity?: AlgerianCity; detail?: boolean; commune?: AlgerianCommune; communeLocations?: AlgerianCommune["locations"]; primaryCommuneLocationId?: string };
 
 function readSavedLocation(): AlgerianCity | null {
   try {
@@ -54,7 +55,7 @@ function useWeather(city: AlgerianCity) {
   return { reading, loading, error, refresh: () => { forceNextRefresh.current = true; setRefreshKey((value) => value + 1); } };
 }
 
-export default function Home({ forcedCity, detail = false, communeLocations, primaryCommuneLocationId }: HomeProps) {
+export default function Home({ forcedCity, detail = false, commune, communeLocations, primaryCommuneLocationId }: HomeProps) {
   const [, navigate] = useLocation();
   const initial = useMemo(() => forcedCity ?? readSavedLocation() ?? getCityBySlug(new URLSearchParams(window.location.search).get("city") ?? "algiers"), [forcedCity]);
   const [city, setCity] = useState(initial);
@@ -191,6 +192,7 @@ export default function Home({ forcedCity, detail = false, communeLocations, pri
       {detail && city.administrativeLevel === "commune" && <Suspense fallback={null}><CommuneInternalLinks city={city} /></Suspense>}
     </section>
       <AdSlot position="header" />
+      {detail && forcedCity && <PlaceContext city={forcedCity} commune={commune} />}
       {detail && city.administrativeLevel === "commune" && communeLocations && <Suspense fallback={null}><CommuneLocationsWeather locations={communeLocations} primaryLocationId={primaryCommuneLocationId || city.code} /></Suspense>}
 
     <section className="dashboard-shell" id="now">
