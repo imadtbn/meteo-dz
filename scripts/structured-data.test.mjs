@@ -88,6 +88,6 @@ test("serialized JSON-LD is valid JSON and escapes script-closing characters", (
 test("invalid coordinates and incomplete list entries fail fast", () => {
   assert.throws(() => buildPlaceSchema({
     canonicalUrl: root + "x/", siteRoot: root, place: { ...place, latitude: 999 },
-  }), /valid coordinates/);
+  }), /valid geographic coordinates/);
   assert.throws(() => buildItemListSchema({ id: root + "#list", name: "x", items: [{ name: "missing url" }] }), /canonical URL/);
 });
