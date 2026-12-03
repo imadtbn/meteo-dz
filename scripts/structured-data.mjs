@@ -84,7 +84,7 @@ export function buildItemListSchema({ id, name, items, itemType = "Thing", numbe
 
 export function buildCollectionSchema({
   url, name, description, items, language = "ar-DZ", siteRoot,
-  websiteId, itemListId, breadcrumbId, numberOfItems,
+  websiteId, itemListId, breadcrumbId, breadcrumbItems, numberOfItems,
 }) {
   const canonical = absoluteUrl(url, siteRoot || url);
   const root = absoluteUrl(siteRoot || url, siteRoot || url);
@@ -96,7 +96,10 @@ export function buildCollectionSchema({
   });
   const websiteNode = buildWebsiteSchema({ siteRoot: root });
   const list = buildItemListSchema({ id: listId, name, items, numberOfItems, itemType: "Place" });
-  return { "@context": SCHEMA_CONTEXT, "@graph": [websiteNode, page, list] };
+  const breadcrumb = breadcrumbItems?.length
+    ? buildBreadcrumbSchema({ id: breadcrumbId || canonical + "#breadcrumb", items: breadcrumbItems })
+    : undefined;
+  return { "@context": SCHEMA_CONTEXT, "@graph": [websiteNode, page, list, ...(breadcrumb ? [breadcrumb] : [])] };
 }
 
 /**
