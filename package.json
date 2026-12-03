@@ -19,7 +19,7 @@
     "predev": "node scripts/build-commune-public.mjs",
     "communes:build": "node scripts/build-commune-public.mjs",
     "communes:check": "node scripts/build-commune-public.mjs --check",
-    "test:structured-data": "node --test scripts/structured-data.test.mjs"
+    "test:structured-data": "node --test scripts/structured-data.test.mjs scripts/directory-pages.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",
