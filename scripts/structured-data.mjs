@@ -120,6 +120,10 @@ export function buildPlaceSchema({
   const rootUrl = absoluteUrl(siteRoot || canonical, canonical);
   const isCommune = place.kind === "commune";
   const isWilaya = place.kind === "wilaya";
+  const resolvedParentPlace = parentPlace || (isCommune && place.region && place.wilayaSlug ? {
+    name: place.region,
+    canonicalUrl: rootUrl + "wilayas/" + place.wilayaSlug + "/",
+  } : undefined);
   const countryCode = parentCountry?.code || place.countryCode || "";
   const countryName = parentCountry?.name || place.country || "";
   const countryId = rootUrl + "#country-" + (countryCode || countryName).toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -129,28 +133,28 @@ export function buildPlaceSchema({
     name: countryName,
     identifier: clean(countryCode),
   } : undefined;
-  const parentUrl = parentPlace?.canonicalUrl ? absoluteUrl(parentPlace.canonicalUrl, rootUrl) : undefined;
+  const parentUrl = resolvedParentPlace?.canonicalUrl ? absoluteUrl(resolvedParentPlace.canonicalUrl, rootUrl) : undefined;
   const parentId = parentUrl ? parentUrl + "#place" : undefined;
-  const parentNode = parentPlace && parentId ? {
+  const parentNode = resolvedParentPlace && parentId ? {
     "@type": "AdministrativeArea",
     "@id": parentId,
-    name: parentPlace.name,
+    name: resolvedParentPlace.name,
     containedInPlace: countryNode ? { "@id": countryId } : undefined,
     address: countryNode ? {
       "@type": "PostalAddress",
       addressCountry: clean(countryCode),
-      addressLocality: parentPlace.name,
+      addressLocality: resolvedParentPlace.name,
     } : undefined,
-    geo: Number.isFinite(parentPlace.latitude) && Number.isFinite(parentPlace.longitude)
-      ? { "@type": "GeoCoordinates", latitude: parentPlace.latitude, longitude: parentPlace.longitude }
+    geo: Number.isFinite(resolvedParentPlace.latitude) && Number.isFinite(resolvedParentPlace.longitude)
+      ? { "@type": "GeoCoordinates", latitude: resolvedParentPlace.latitude, longitude: resolvedParentPlace.longitude }
       : undefined,
   } : undefined;
   const breadcrumbItems = [
     { name: "الرئيسية", url: rootUrl },
     { name: directoryLabel || "الدليل", url: absoluteUrl(directoryPath || "", rootUrl) || rootUrl },
   ];
-  if (isCommune && parentPlace) {
-    breadcrumbItems.push({ name: "ولاية " + parentPlace.name, url: parentUrl });
+  if (isCommune && resolvedParentPlace) {
+    breadcrumbItems.push({ name: "ولاية " + resolvedParentPlace.name, url: parentUrl });
   }
   breadcrumbItems.push({ name: place.displayName, url: canonical });
   const placeId = canonical + "#place";
