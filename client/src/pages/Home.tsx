@@ -76,7 +76,7 @@ export default function Home({ forcedCity, detail = false, communeLocations, pri
     const place = city.name;
     document.title = detail ? (city.administrativeLevel === "commune" ? "طقس بلدية " + place + " اليوم في ولاية " + (city.wilayaName || city.region) + " | مرصد الأطلس" : "طقس " + place + " اليوم في الجزائر | توقعات الطقس | مرصد الأطلس") : "الطقس الجزائري والعالمي | توقعات الطقس اليوم | مرصد الأطلس";
     const description = document.querySelector('meta[name="description"]');
-    description?.setAttribute("content", detail ? (city.administrativeLevel === "commune" ? "حالة الطقس في بلدية " + place + " بولاية " + (city.wilayaName || city.region) + "، درجات الحرارة الحالية وتوقعات الأيام القادمة والرياح والأمطار وفق إحداثيات البلدية." : "حالة الطقس في " + place + " بالجزائر اليوم، توقعات الأيام القادمة ودرجات الحرارة والرياح والأمطار، مع تحديثات الطقس المحلية من مرصد الأطلس.") : "تابع حالة الطقس في الجزائر والولايات الجزائرية والعواصم العربية ومدن العالم، مع توقعات الأيام القادمة ودرجات الحرارة والرياح والأمطار ومصدر البيانات.");
+    description?.setAttribute("content", detail ? (city.administrativeLevel === "commune" ? "حالة الطقس في بلدية " + place + " بولاية " + (city.wilayaName || city.region) + "، درجات الحرارة الحالية وتوقعات الأيام القادمة والرياح والأمطار وفق إحداثيات البلدية." : "حالة الطقس في " + place + " بالجزائر اليوم، توقعات الأيام القادمة ودرجات الحرارة والرياح والأمطار، مع تحديثات الطقس المحلية من مرصد الأطلس.") : "تابع حالة الطقس في الجزائر والولايات والبلديات، واستكشف عواصم الدول العربية والعالمية عبر صفحات محلية مستقلة تعرض درجات الحرارة والتوقعات والرياح والأمطار ومعلومات الموقع.");
     if (detail) {
       const canonicalPath = window.location.pathname.endsWith("/") ? window.location.pathname : window.location.pathname + "/";
       const canonicalUrl = window.location.origin + canonicalPath;
@@ -270,6 +270,11 @@ export default function Home({ forcedCity, detail = false, communeLocations, pri
         )}
       </div>
     </section>
+
+    {!detail && <section className="dashboard-shell home-directory-guide" aria-labelledby="home-directory-guide">
+      <div className="section-intro"><span>مرصد الأطلس</span><h2 id="home-directory-guide">أدلة الطقس في الجزائر والعالم</h2><p>يوفر المرصد صفحات جغرافية مستقلة تساعدك على الوصول إلى الطقس حسب الولاية أو البلدية أو العاصمة، بدل الاكتفاء بقراءة عامة عن المنطقة.</p><p>تصفح الأدلة حسب النطاق الذي تريده، واستخدم أسماء المدن والدول للوصول إلى صفحة الموقع ومتابعة درجات الحرارة والتوقعات والرياح والأمطار.</p></div>
+      <nav className="region-actions" aria-label="الأدلة الجغرافية"><Link className="all-cities-link" href="/weather/">دليل الطقس في الجزائر</Link><Link className="all-cities-link" href="/wilayas/">ولايات الجزائر الـ69</Link><Link className="all-cities-link" href="/communes/">دليل البلديات</Link><Link className="all-cities-link" href="/arab-capitals/">العواصم العربية</Link><Link className="all-cities-link" href="/world-capitals/">عواصم العالم</Link></nav>
+    </section>}
 
     {detail && city.administrativeLevel !== "commune" && <section className="city-related-links" aria-label="أدلة الطقس ذات الصلة">
       <div><h2>استكشف الطقس في مدن ودول أخرى</h2><p>انتقل من نشرة الولاية إلى أدلة العواصم والبحث العالمي.</p></div>
