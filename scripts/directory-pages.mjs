@@ -102,7 +102,7 @@ export function buildHomepageData(siteRoot, collections) {
   const page = buildWebPageSchema({
     url,
     name: "الطقس الجزائري والعالمي — مرصد الأطلس",
-    description: "تابع حالة الطقس في الجزائر والولايات والبلديات، واستكشف عواصم الدول العربية والعالمية عبر صفحات محلية مستقلة تعرض درجات الحرارة والتوقعات والرياح والأمطار ومعلومات الموقع.",
+    description: "تابع الطقس في الجزائر والولايات والبلديات، واستكشف 22 عاصمة عربية و195 عاصمة عالمية عبر صفحات مستقلة تعرض درجات الحرارة والتوقعات والرياح والأمطار.",
     websiteId: website["@id"],
     mainEntityId: listId,
     pageType: "WebPage",
