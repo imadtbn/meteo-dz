@@ -41,7 +41,7 @@ export function WeatherDirectoryPage() {
         <div className="section-intro">
           <span>دليل الصفحات الجوية</span>
           <h2>{results.length} مدينة وولاية</h2>
-          <p>كل بطاقة تفتح صفحة الطقس الخاصة بالمدينة مباشرة.</p>
+          <p>كل بطاقة تفتح صفحة الطقس الخاصة بالمدينة مباشرة، مع رابط ثابت يمكن الرجوع إليه أو مشاركته.</p><p>ابدأ باسم الولاية أو المنطقة، ثم انتقل إلى الصفحة المحلية لمراجعة حالة الطقس والتوقعات المتاحة. هذا الدليل يركز على الولايات الجزائرية ولا يستبدل النشرات والتحذيرات الرسمية.</p>
         </div>
         <div className="directory-grid directory-grid--visual">
           {results.map((city) => <WilayaCard key={city.slug} city={city} />)}
@@ -71,7 +71,7 @@ export function WilayasPage() {
         <div className="section-intro">
           <span>01 — القائمة الوطنية</span>
           <h2>{results.length} ولاية مطابقة</h2>
-          <p>الرسومات دلالية للمنطقة وليست صورًا فوتوغرافية للولاية.</p>
+          <p>الرسومات دلالية للمنطقة وليست صورًا فوتوغرافية للولاية.</p><p>تضم القائمة الولايات الجزائرية الـ69، وتوفر لكل ولاية صفحة طقس مستقلة. ويمكنك الانتقال من صفحة الولاية إلى دليل البلديات للوصول إلى معلومات أكثر تحديدًا حسب البلدية.</p>
         </div>
         <div className="directory-grid directory-grid--visual">
           {results.map((city) => <WilayaCard key={city.slug} city={city} />)}
@@ -104,7 +104,7 @@ export function ArabCapitalsPage() {
         <div className="section-intro">
           <span>01 — المجال العربي</span>
           <h2>{results.length} عاصمة مطابقة</h2>
-          <p>الرسومات رمزية وليست صورًا حقيقية لمعالم العاصمة.</p>
+          <p>الرسومات رمزية وليست صورًا حقيقية لمعالم العاصمة.</p><p>تغطي القائمة 22 عاصمة عربية، وتربط كل مدينة بالدولة التي تتبعها وبصفحتها الجغرافية المستقلة. ابحث باسم العاصمة أو الدولة لتصل إلى قراءة الطقس المحلية والتوقعات المرتبطة بإحداثيات المدينة.</p>
         </div>
         <div className="directory-grid directory-grid--visual">
           {results.map((item) => (
@@ -152,7 +152,7 @@ export function WorldCapitalsPage() {
         <div className="section-intro">
           <span>01 — الدليل العالمي</span>
           <h2>{results.length} عاصمة مطابقة</h2>
-          <p>لكل عاصمة رابط مستقل ضمن هذا الدليل، حتى عندما تشترك في الاسم مع دليل الولايات أو العواصم العربية.</p>
+          <p>لكل عاصمة رابط مستقل ضمن هذا الدليل، حتى عندما تشترك في الاسم مع دليل الولايات أو العواصم العربية.</p><p>يشمل الدليل 195 عاصمة حول العالم، ويمكنك تصفية النتائج باسم الدولة أو الاسم العربي أو الإنجليزي. افتح صفحة العاصمة لمراجعة موقعها الجغرافي والوصول إلى نشرة الطقس الخاصة بها.</p>
         </div>
         <div className="directory-grid directory-grid--visual">
           {results.map((item) => (
@@ -233,7 +233,7 @@ export function CommunesPage() {
         <div className="section-intro">
           <span>01 — الدليل البلدي</span>
           <h2>{loading ? "جارٍ تجهيز دليل البلديات" : results.length.toLocaleString("ar-DZ") + " بلدية مطابقة"}</h2>
-          <p>يمكنك تضييق النتائج حسب الولاية، ثم فتح بطاقة البلدية لمشاهدة الطقس المحلي.</p>
+          <p>يمكنك تضييق النتائج حسب الولاية، ثم فتح بطاقة البلدية لمشاهدة الطقس المحلي.</p><p>تجمع الصفحات السجلات التي تخص البلدية نفسها داخل الولاية عند الحاجة، مع الاحتفاظ بالمواقع والإحداثيات المتعددة وعرض قراءة الطقس لكل موقع بصورة مستقلة.</p>
         </div>
         <div className="commune-directory-toolbar">
           <label className="commune-directory-select-wrap">
