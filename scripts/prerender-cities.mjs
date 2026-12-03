@@ -3,6 +3,8 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildPlaceCatalog } from "./place-catalog.mjs";
 import { buildSitemap, buildSitemapHtml, sitemapUrls } from "./sitemap-core.mjs";
+import { serializeJsonLd } from "./structured-data.mjs";
+import { buildDirectoryCollections, buildHomepageData, renderDirectoryLinks, renderHomepageDirectoryLinks } from "./directory-pages.mjs";
 
 const dist = path.resolve("dist/public");
 await rm(path.join(dist, "__manus__"), { recursive: true, force: true });
@@ -24,6 +26,8 @@ if (!gtmHead.includes("GTM-WGLLH4S2") || !gtmHead.includes("gtag('js', new Date(
 const siteUrl = process.env.SITE_URL || (process.env.DEPLOY_TARGET === "github" ? "https://imadtbn.github.io/meteo-dz" : "https://meteo-dz-modernized.manus.space");
 const siteRoot = `${siteUrl.replace(/\/$/, "")}/`;
 const places = buildPlaceCatalog();
+const directoryCollections = buildDirectoryCollections(places, siteRoot);
+const directoryBySlug = new Map(directoryCollections.map((collection) => [collection.slug, collection]));
 const escapeHtml = (value = "") => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const escapeXml = (value) => escapeHtml(value);
 const writtenRedirects = new Set();
@@ -60,11 +64,14 @@ function setSeo(html, { title, description, canonical, image = siteRoot + "socia
   return result;
 }
 
-await writeFile(path.join(dist, "index.html"), setSeo(template, {
+const homepageSchema = buildHomepageData(siteRoot, directoryCollections);
+const homepageLinks = renderHomepageDirectoryLinks(directoryCollections);
+const homepageHtml = setSeo(template, {
   title: "الطقس الجزائري والعالمي — مرصد الأطلس",
   description: "حالة الطقس وتوقعات الأيام القادمة في ولايات الجزائر وعواصم الدول العربية والعالمية.",
   canonical: siteRoot,
-}));
+}).replace("<body>", '<body><noscript><main dir="rtl" lang="ar">' + homepageLinks + '</main></noscript><script type="application/ld+json">' + serializeJsonLd(homepageSchema) + "</script>");
+await writeFile(path.join(dist, "index.html"), homepageHtml);
 
 // The repository keeps original city photography outside Vite's client/public directory.
 await cp(path.resolve("images"), path.join(dist, "images"), { recursive: true, force: true });
@@ -185,13 +192,13 @@ const landingPages = [
 ];
 for (const [slug, title, description] of landingPages) {
   const canonical = siteRoot + slug + "/";
-  const structuredData = JSON.stringify({ "@context": "https://schema.org", "@type": "WebPage", name: title, description, url: canonical, inLanguage: "ar-DZ" });
+  const collection = directoryBySlug.get(slug);
+  const structuredData = collection
+    ? serializeJsonLd(collection.structuredData)
+    : serializeJsonLd({ "@context": "https://schema.org", "@type": "WebPage", name: title, description, url: canonical, inLanguage: "ar-DZ" });
   let landingContent = '<h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(description) + '</p>';
-  if (slug === "arab-capitals") {
-    const capitalLinks = places.filter((place) => place.kind === "arab-capital").map((place) =>
-      '<li><a href="' + siteRoot + place.canonicalPath + '/">' + escapeHtml(place.displayName) + '</a> — ' + escapeHtml(place.country) + '</li>',
-    ).join("");
-    landingContent += '<section aria-labelledby="arab-capitals-list"><h2 id="arab-capitals-list">قائمة العواصم العربية الـ22</h2><p>اختر العاصمة لفتح صفحة مستقلة تتضمن الموقع الجغرافي ومعلومات الطقس والتوقعات.</p><ul>' + capitalLinks + '</ul></section>';
+  if (collection) {
+    landingContent += renderDirectoryLinks(collection);
   } else if (slug === "world-search") {
     const featuredWorldCapitals = places.filter((place) => place.kind === "world-capital").slice(0, 15).map((place) =>
       '<li><a href="' + siteRoot + place.canonicalPath + '/">' + escapeHtml(place.displayName) + '</a> — ' + escapeHtml(place.country) + '</li>',
@@ -199,7 +206,7 @@ for (const [slug, title, description] of landingPages) {
     landingContent += '<section aria-labelledby="world-search-guide"><h2 id="world-search-guide">استكشف الطقس حسب المدينة والمنطقة</h2><p>تتيح أداة البحث العثور على المدن والدول بالاسم العربي أو اللاتيني، ثم فتح قراءة الطقس وفق الموقع الجغرافي. ويمكن الوصول مباشرة إلى الأدلة الجغرافية التالية:</p><ul><li><a href="' + siteRoot + 'world-capitals/">دليل عواصم العالم</a> — صفحات مستقلة لعواصم الدول</li><li><a href="' + siteRoot + 'arab-capitals/">دليل العواصم العربية</a> — 22 عاصمة عربية</li><li><a href="' + siteRoot + 'wilayas/">دليل الولايات الجزائرية</a> — 69 ولاية</li><li><a href="' + siteRoot + 'communes/">دليل البلديات الجزائرية</a> — صفحات مستقلة للبلديات</li></ul><h2>نماذج من المدن العالمية</h2><ul>' + featuredWorldCapitals + '</ul></section>';
   }
   const page = setSeo(template, { title: `${title} | مرصد الأطلس`, description, canonical })
-    .replace("<body>", `<body><noscript><main dir="rtl">${landingContent}</main></noscript><script type="application/ld+json">${structuredData}</script>`);
+    .replace("<body>", `<body><noscript><main dir="rtl" lang="ar">${landingContent}</main></noscript><script type="application/ld+json">${structuredData}</script>`);
   const indexablePage = !["global-weather", "favorites"].includes(slug);
   const safePage = indexablePage ? page : page.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
   const output = path.join(dist, slug);
