@@ -276,7 +276,7 @@ for (const place of places) {
   assert.ok((await stat(path.join(root, relative))).size < 100000, "Generated place HTML should remain lightweight: " + place.slug);
   assert.ok(html.includes(place.displayName), "Missing place metadata: " + place.slug);
   assert.ok(html.includes('og:url" content="https://imadtbn.github.io/meteo-dz/' + place.canonicalPath + '/"'));
-  assert.ok(html.includes('"@type":"Place"'), "Place JSON-LD missing: " + place.slug);
+  assert.ok(html.includes('"@type":"Place"') || html.includes('"@type":["Place","AdministrativeArea"]'), "Place JSON-LD missing: " + place.slug);
   assert.ok(html.includes('"@type":"BreadcrumbList"'), "Breadcrumb JSON-LD missing: " + place.slug);
   assert.ok(html.includes('"@graph"'), "Structured data graph missing: " + place.slug);
   const jsonLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
@@ -303,7 +303,7 @@ for (const place of places) {
   if (place.kind === "commune") {
     const expectedWilayaId = expectedRoot + "wilayas/" + place.wilayaSlug + "/#place";
     const wilayaNode = graph.find((node) => node["@id"] === expectedWilayaId);
-    assert.ok(wilayaNode && wilayaNode["@type"] === "AdministrativeArea", "Commune must embed its canonical parent wilaya entity: " + place.slug);
+    assert.ok(wilayaNode && (wilayaNode["@type"] === "AdministrativeArea" || (Array.isArray(wilayaNode["@type"]) && wilayaNode["@type"].includes("AdministrativeArea"))), "Commune must embed its canonical parent wilaya entity: " + place.slug);
     assert.equal(placeNode.containedInPlace?.["@id"], expectedWilayaId, "Commune must be contained in its canonical wilaya entity: " + place.slug);
     assert.equal(wilayaNode.containedInPlace?.["@id"], countryNode["@id"], "Parent wilaya must link to Algeria: " + place.slug);
     assert.ok(place.wilayaSlug && place.wilayaId, "Commune must be linked to a known wilaya: " + place.slug);
@@ -335,7 +335,7 @@ for (const place of places) {
   }
   assert.ok(html.includes("related-place-link"), "Related internal links missing: " + place.slug);
   if (place.kind === "wilaya") {
-    assert.equal(placeNode["@type"], "AdministrativeArea", "Wilaya must be typed as an AdministrativeArea: " + place.slug);
+    assert.ok(Array.isArray(placeNode["@type"]) && placeNode["@type"].includes("AdministrativeArea") && placeNode["@type"].includes("Place"), "Wilaya must retain Place and AdministrativeArea types: " + place.slug);
     assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"], "Wilaya must be contained in Algeria: " + place.slug);
     const legacyWilaya = await load(path.join("weather", place.slug, "index.html"));
     assert.ok(legacyWilaya.includes('rel="canonical" href="https://imadtbn.github.io/meteo-dz/' + place.canonicalPath + '/"'), "Old wilaya route must canonicalize to /wilayas/:slug: " + place.slug);
