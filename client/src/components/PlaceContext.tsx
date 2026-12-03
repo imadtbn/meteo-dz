@@ -41,22 +41,22 @@ export function PlaceContext({ city, commune }: Props) {
   if (!commune && (!city.administrativeLevel || city.administrativeLevel === "wilaya")) {
     const sourceCount = childCommunes.reduce((sum, item) => sum + item.locations.length, 0);
     return (
-      <section className="dashboard-shell place-context" aria-labelledby="place-context-title">
+      <section className="dashboard-shell" aria-labelledby="place-context-title">
         <div className="section-intro">
           <span>الموقع الجغرافي والبيانات الإدارية</span>
           <h2 id="place-context-title">معلومات جغرافية عن ولاية {city.name}</h2>
           <p>تقع ولاية {city.name} ضمن {city.region} في الجزائر. ترتبط صفحة الولاية بصفحات البلديات التابعة لها، وتُبنى هذه المعلومات من سجل الولايات والبلديات والإحداثيات المعتمد في المشروع.</p>
           <p>يضم الدليل {childCommunes.length} صفحة بلدية canonical تمثل {sourceCount} سجلًا جغرافيًا. يمكن فتح صفحة كل بلدية لمراجعة موقعها ورمزها البريدي وقراءة الطقس المرتبطة بإحداثياتها.</p>
         </div>
-        <dl className="place-facts-grid">
-          <div><dt>الرمز الإداري</dt><dd>{city.code}</dd></div>
-          <div><dt>مفتاح الهاتف</dt><dd>{city.phone_code || "غير متوفر"}</dd></div>
-          <div><dt>النطاق الجغرافي</dt><dd>{city.region}</dd></div>
-          <div><dt>التصنيف الساحلي</dt><dd>{city.coastal ? "ساحلية" : "غير مصنفة ساحلية في سجل المشروع"}</dd></div>
-          <div><dt>الإحداثيات المرجعية</dt><dd>{city.latitude}, {city.longitude}</dd></div>
-          <div><dt>صفحات البلديات</dt><dd>{childCommunes.length}</dd></div>
+        <dl className="commune-grid">
+          <div className="commune-card"><dt className="commune-card__name">الرمز الإداري</dt><dd className="commune-card__latin">{city.code}</dd></div>
+          <div className="commune-card"><dt className="commune-card__name">مفتاح الهاتف</dt><dd className="commune-card__latin">{city.phone_code || "غير متوفر"}</dd></div>
+          <div className="commune-card"><dt className="commune-card__name">النطاق الجغرافي</dt><dd className="commune-card__latin">{city.region}</dd></div>
+          <div className="commune-card"><dt className="commune-card__name">التصنيف الساحلي</dt><dd className="commune-card__latin">{city.coastal ? "ساحلية" : "غير مصنفة ساحلية في سجل المشروع"}</dd></div>
+          <div className="commune-card"><dt className="commune-card__name">الإحداثيات المرجعية</dt><dd className="commune-card__latin">{city.latitude}, {city.longitude}</dd></div>
+          <div className="commune-card"><dt className="commune-card__name">صفحات البلديات</dt><dd className="commune-card__latin">{childCommunes.length}</dd></div>
         </dl>
-        {childCommunes.length > 0 && <nav aria-label={"بلديات ولاية " + city.name} className="place-context-links">
+        {childCommunes.length > 0 && <nav aria-label={"بلديات ولاية " + city.name} className="city-related-links">
           <h3>الانتقال إلى بلديات ولاية {city.name}</h3>
           <ul>{childCommunes.map((item) => <li key={item.slug}><Link href={"/communes/" + item.slug + "/"}>{item.name} ({item.name_fr})</Link></li>)}</ul>
         </nav>}
@@ -66,21 +66,21 @@ export function PlaceContext({ city, commune }: Props) {
 
   if (!commune || !wilaya) return null;
   return (
-    <section className="dashboard-shell place-context" aria-labelledby="place-context-title">
+    <section className="dashboard-shell" aria-labelledby="place-context-title">
       <div className="section-intro">
         <span>الموقع الجغرافي والبيانات الإدارية</span>
         <h2 id="place-context-title">معلومات جغرافية عن بلدية {commune.name}</h2>
         <p>تقع بلدية {commune.name} ضمن ولاية <Link href={"/wilayas/" + wilaya.slug + "/"}>{wilaya.name}</Link> في نطاق {wilaya.region}. توفر الصفحة روابط مباشرة بين البلدية وولايتها والبلديات المجاورة جغرافيًا.</p>
         <p>يتضمن سجل البلدية {commune.locations.length} موقعًا جغرافيًا مستقلًا{commune.postCode ? "، والرمز البريدي المسجل هو " + commune.postCode : ""}. تُحفظ إحداثيات كل سجل على حدة لتجنب دمج المواقع المختلفة في نقطة واحدة.</p>
       </div>
-      <dl className="place-facts-grid">
-        <div><dt>الولاية</dt><dd><Link href={"/wilayas/" + wilaya.slug + "/"}>{wilaya.name}</Link></dd></div>
-        <div><dt>الرمز البريدي</dt><dd>{commune.postCode || "غير متوفر"}</dd></div>
-        <div><dt>النطاق الجغرافي</dt><dd>{wilaya.region}</dd></div>
-        <div><dt>عدد سجلات المواقع</dt><dd>{commune.locations.length}</dd></div>
-        <div><dt>الإحداثيات المرجعية</dt><dd>{commune.latitude}, {commune.longitude}</dd></div>
+      <dl className="commune-grid">
+        <div className="commune-card"><dt className="commune-card__name">الولاية</dt><dd className="commune-card__latin"><Link href={"/wilayas/" + wilaya.slug + "/"}>{wilaya.name}</Link></dd></div>
+        <div className="commune-card"><dt className="commune-card__name">الرمز البريدي</dt><dd className="commune-card__latin">{commune.postCode || "غير متوفر"}</dd></div>
+        <div className="commune-card"><dt className="commune-card__name">النطاق الجغرافي</dt><dd className="commune-card__latin">{wilaya.region}</dd></div>
+        <div className="commune-card"><dt className="commune-card__name">عدد سجلات المواقع</dt><dd className="commune-card__latin">{commune.locations.length}</dd></div>
+        <div className="commune-card"><dt className="commune-card__name">الإحداثيات المرجعية</dt><dd className="commune-card__latin">{commune.latitude}, {commune.longitude}</dd></div>
       </dl>
-      {nearby.length > 0 && <nav aria-label={"بلديات قريبة من " + commune.name} className="place-context-links">
+      {nearby.length > 0 && <nav aria-label={"بلديات قريبة من " + commune.name} className="city-related-links">
         <h3>بلديات قريبة جغرافيًا في ولاية {wilaya.name}</h3>
         <p>الترتيب حسب المسافة التقريبية بين الإحداثيات المرجعية، وليس حسب مسافة الطريق.</p>
         <ul>{nearby.map((item) => <li key={item.slug}><Link href={"/communes/" + item.slug + "/"}>{item.name} ({item.name_fr})</Link><span>نحو {item.distanceKm.toFixed(1)} كم</span></li>)}</ul>
