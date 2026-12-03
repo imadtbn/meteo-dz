@@ -48,9 +48,10 @@ test("collection graph links CollectionPage to ItemList and WebSite", () => {
     url: root + "wilayas/", siteRoot: root, name: "ولايات الجزائر",
     items: [{ name: "الجزائر", url: root + "wilayas/algiers/" }],
   });
-  assert.equal(graph["@graph"][0]["@type"], "CollectionPage");
-  assert.equal(graph["@graph"][0].mainEntity["@id"], graph["@graph"][1]["@id"]);
-  assert.equal(graph["@graph"][0].isPartOf["@id"], root + "#website");
+  assert.equal(graph["@graph"][0]["@type"], "WebSite");
+  assert.equal(graph["@graph"][1]["@type"], "CollectionPage");
+  assert.equal(graph["@graph"][1].mainEntity["@id"], graph["@graph"][2]["@id"]);
+  assert.equal(graph["@graph"][1].isPartOf["@id"], graph["@graph"][0]["@id"]);
 });
 
 test("place graph retains Place, PostalAddress, GeoCoordinates and breadcrumb data", () => {
