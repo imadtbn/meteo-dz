@@ -63,7 +63,7 @@ const landing = ["weather", "wilayas", "communes", "arab-capitals", "world-capit
 
 const homepage = await load("index.html");
 assert.match(homepage, /<html lang="ar" dir="rtl">/);
-assert.match(homepage, /<div id="root"><\/div>/);
+assert.match(homepage, /<div id="root"><main dir="rtl" lang="ar">/);
 assert.doesNotMatch(homepage, /%VITE_/);
 assert.ok(!homepage.includes("manus-runtime") && !homepage.includes("__MANUS_HOST_DEV__"), "Development runtime must not be embedded in production HTML");
 assert.ok(Buffer.byteLength(homepage, "utf8") < 100000, "Production homepage HTML should remain lightweight");
@@ -218,9 +218,21 @@ const directoryCoverage = [
   { slug: "arab-capitals", kind: "arab-capital", count: 22 },
   { slug: "world-capitals", kind: "world-capital", count: 195 },
 ];
-const homepageNoScript = homepage.match(/<noscript><main dir="rtl" lang="ar">([\s\S]*?)<\/main><\/noscript>/);
-assert.ok(homepageNoScript, "Homepage must expose crawlable directory links in its initial HTML");
-const homepageDirectoryUrls = [...homepageNoScript[1].matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+function extractInitialRootContent(html, label) {
+  const rootStart = html.indexOf('<div id="root">');
+  const bodyEnd = html.indexOf("</body>", rootStart);
+  const rootEnd = html.lastIndexOf("</div>", bodyEnd);
+  assert.ok(rootStart >= 0 && bodyEnd > rootStart && rootEnd > rootStart, label + " must include initial HTML content inside the React root");
+  const content = html.slice(rootStart + '<div id="root">'.length, rootEnd);
+  assert.match(content, /<h1\b/, label + " must expose one initial H1");
+  assert.equal((content.match(/<h1\b/g) || []).length, 1, label + " must expose exactly one initial H1");
+  return content;
+}
+const homepageFallback = extractInitialRootContent(homepage, "Homepage");
+const homepageDescription = homepage.match(/<meta name="description" content="([^"]+)"/)?.[1] || "";
+assert.ok(homepageDescription.length >= 120, "Homepage meta description must provide a useful search snippet");
+assert.ok(homepageFallback.includes("استكشف الولايات والبلديات والعواصم"), "Homepage must include descriptive directory copy");
+const homepageDirectoryUrls = [...homepageFallback.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
 assert.equal(homepageDirectoryUrls.length, 5, "Homepage must link all five primary directories");
 const homepageJsonLdMatch = homepage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 assert.ok(homepageJsonLdMatch, "Homepage JSON-LD is missing");
@@ -229,9 +241,11 @@ const homepageDirectoryList = homepageJsonLd["@graph"]?.find((node) => node["@ty
 assert.equal(homepageDirectoryList?.numberOfItems, 5, "Homepage JSON-LD must enumerate all five directories");
 for (const directory of directoryCoverage) {
   const html = await load(path.join(directory.slug, "index.html"));
-  const noScript = html.match(/<noscript><main dir="rtl" lang="ar">([\s\S]*?)<\/main><\/noscript>/);
-  assert.ok(noScript, "Directory must expose static HTML links: " + directory.slug);
-  const actualUrls = [...noScript[1].matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+  const fallback = extractInitialRootContent(html, "Directory " + directory.slug);
+  const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1] || "";
+  assert.ok(description.length >= 120, "Directory meta description must be descriptive: " + directory.slug);
+  assert.ok(fallback.replace(/<[^>]*>/g, " ").trim().split(/\s+/).length > 35, "Directory must include substantive initial text: " + directory.slug);
+  const actualUrls = [...fallback.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
   const expectedUrls = places.filter((place) => place.kind === directory.kind)
     .map((place) => expectedRoot + place.canonicalPath + "/");
   assert.equal(expectedUrls.length, directory.count, "Canonical source count mismatch: " + directory.slug);
