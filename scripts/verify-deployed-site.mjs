@@ -218,7 +218,7 @@ await mapLimit(urls, 12, async (url) => {
   const place = placeByUrl.get(url);
   if (!place) return;
   assert.ok(html.includes(place.displayName), "Missing place-specific HTML content: " + place.canonicalPath);
-  assert.equal((html.match(/<h1\\b/gi) || []).length, 1, "Deployed geographic page must contain exactly one H1: " + url);
+  assert.equal((html.match(/<h1\b/gi) || []).length, 1, "Deployed geographic page must contain exactly one H1: " + url);
   const placeContent = buildPlaceContent(place, places);
   for (const paragraph of placeContent.paragraphs) {
     assert.ok(html.includes(paragraph), "Deployed page is missing factual place copy: " + url);
