@@ -3,6 +3,7 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { buildPlaceCatalog } from "./place-catalog.mjs";
 import { buildCommuneCatalog } from "./commune-catalog.mjs";
+import { buildPlaceContent } from "./place-content.mjs";
 import { buildSitemap, buildSitemapHtml, sitemapUrls, INDEXABLE_LANDING_ROUTES } from "./sitemap-core.mjs";
 
 const places = buildPlaceCatalog();
@@ -289,6 +290,24 @@ for (const place of places) {
   const html = await load(relative);
   assert.ok((await stat(path.join(root, relative))).size < 100000, "Generated place HTML should remain lightweight: " + place.slug);
   assert.ok(html.includes(place.displayName), "Missing place metadata: " + place.slug);
+  const h1Count = (html.match(/<h1\\b/gi) || []).length;
+  assert.equal(h1Count, 1, "Each geographic page must expose exactly one H1 in initial HTML: " + place.slug);
+  const placeContent = buildPlaceContent(place, places);
+  for (const paragraph of placeContent.paragraphs) {
+    assert.ok(html.includes(paragraph), "Place-specific geographic copy missing: " + place.slug);
+  }
+  for (const fact of placeContent.facts) {
+    const value = fact.includes(": ") ? fact.slice(fact.indexOf(": ") + 2) : fact;
+    assert.ok(html.includes(value), "Source-backed geographic fact missing: " + fact + " (" + place.slug + ")");
+  }
+  if (place.kind === "commune") {
+    assert.ok(html.includes('href="' + expectedRoot + placeContent.parent.canonicalPath + '/"'), "Commune page must link to its parent wilaya: " + place.slug);
+    for (const nearby of placeContent.nearby) {
+      assert.ok(html.includes('href="' + expectedRoot + nearby.canonicalPath + '/"'), "Commune page must link to a nearby commune: " + nearby.slug);
+    }
+    assert.ok(html.includes("المسافة بين الإحداثيات المرجعية"), "Nearby commune links must explain that distances are approximate: " + place.slug);
+  }
+
   assert.ok(html.includes('og:url" content="https://imadtbn.github.io/meteo-dz/' + place.canonicalPath + '/"'));
   assert.ok(html.includes('"@type":"Place"') || html.includes('"@type":["Place","AdministrativeArea"]'), "Place JSON-LD missing: " + place.slug);
   assert.ok(html.includes('"@type":"BreadcrumbList"'), "Breadcrumb JSON-LD missing: " + place.slug);
