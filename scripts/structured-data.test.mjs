@@ -118,3 +118,40 @@ test("wilaya and capital places connect to their country entities", () => {
   assert.equal(capitalNode.containedInPlace["@id"], root + "#country-sn");
   assert.equal(capital["@graph"].find((node) => node["@type"] === "Country").name, "السنغال");
 });
+
+test("wilaya schema lists every canonical child commune and reuses page/place identifiers", async () => {
+  const { buildWilayaContentsSchema } = await import("./structured-data.mjs");
+  const wilaya = {
+    kind: "wilaya", slug: "batna", displayName: "باتنة",
+    canonicalPath: "wilayas/batna",
+  };
+  const communes = [
+    { kind: "commune", slug: "batna-batna", wilayaSlug: "batna", displayName: "باتنة", canonicalPath: "communes/batna-batna" },
+    { kind: "commune", slug: "barika-batna", wilayaSlug: "batna", displayName: "بريكة", canonicalPath: "communes/barika-batna" },
+    { kind: "commune", slug: "oran-oran", wilayaSlug: "oran", displayName: "وهران", canonicalPath: "communes/oran-oran" },
+  ];
+  const result = buildWilayaContentsSchema({ wilaya, communes, siteRoot: root });
+  assert.equal(result.itemList["@type"], "ItemList");
+  assert.equal(result.itemList["@id"], root + "wilayas/batna/#communes");
+  assert.equal(result.itemList.numberOfItems, 2);
+  assert.deepEqual(
+    result.itemList.itemListElement.map((entry) => entry.item["@id"]),
+    [root + "communes/batna-batna/#webpage", root + "communes/barika-batna/#webpage"],
+  );
+  assert.deepEqual(result.hasPart, [
+    { "@id": root + "communes/batna-batna/#webpage" },
+    { "@id": root + "communes/barika-batna/#webpage" },
+  ]);
+  assert.deepEqual(result.containsPlace, [
+    { "@id": root + "communes/batna-batna/#place" },
+    { "@id": root + "communes/barika-batna/#place" },
+  ]);
+});
+
+test("wilaya child schema rejects missing source records and non-wilaya parents", async () => {
+  const { buildWilayaContentsSchema } = await import("./structured-data.mjs");
+  assert.throws(() => buildWilayaContentsSchema({
+    wilaya: { kind: "commune", slug: "batna", canonicalPath: "communes/batna", displayName: "باتنة" },
+    communes: [], siteRoot: root,
+  }), /canonical wilaya/);
+});
