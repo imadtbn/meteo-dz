@@ -220,9 +220,10 @@ const directoryCoverage = [
 ];
 function extractInitialRootContent(html, label) {
   const rootStart = html.indexOf('<div id="root">');
-  const moduleScriptStart = html.indexOf('<script type="module"', rootStart);
-  assert.ok(rootStart >= 0 && moduleScriptStart > rootStart, label + " must include initial HTML content inside the React root");
-  const content = html.slice(rootStart + '<div id="root">'.length, moduleScriptStart);
+  const bodyEnd = html.indexOf("</body>", rootStart);
+  const rootEnd = html.lastIndexOf("</div>", bodyEnd);
+  assert.ok(rootStart >= 0 && bodyEnd > rootStart && rootEnd > rootStart, label + " must include initial HTML content inside the React root");
+  const content = html.slice(rootStart + '<div id="root">'.length, rootEnd);
   assert.match(content, /<h1\b/, label + " must expose one initial H1");
   assert.equal((content.match(/<h1\b/g) || []).length, 1, label + " must expose exactly one initial H1");
   return content;
