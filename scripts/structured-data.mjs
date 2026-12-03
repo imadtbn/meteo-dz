@@ -70,7 +70,7 @@ export function buildItemListSchema({ id, name, items, itemType = "Thing", numbe
     return {
       "@type": "ListItem",
       position: index + 1,
-      item: { "@type": itemType, "@id": url + "#" + (itemType === "Place" ? "place" : "item"), name: entry.name, url },
+      item: { "@type": itemType, "@id": url + "#" + (itemType === "Place" ? "place" : ["WebPage", "CollectionPage"].includes(itemType) ? "webpage" : "item"), name: entry.name, url },
     };
   });
   return {
@@ -84,7 +84,7 @@ export function buildItemListSchema({ id, name, items, itemType = "Thing", numbe
 
 export function buildCollectionSchema({
   url, name, description, items, language = "ar-DZ", siteRoot,
-  websiteId, itemListId, breadcrumbId, numberOfItems,
+  websiteId, itemListId, breadcrumbId, breadcrumbItems, numberOfItems,
 }) {
   const canonical = absoluteUrl(url, siteRoot || url);
   const root = absoluteUrl(siteRoot || url, siteRoot || url);
@@ -96,7 +96,10 @@ export function buildCollectionSchema({
   });
   const websiteNode = buildWebsiteSchema({ siteRoot: root });
   const list = buildItemListSchema({ id: listId, name, items, numberOfItems, itemType: "Place" });
-  return { "@context": SCHEMA_CONTEXT, "@graph": [websiteNode, page, list] };
+  const breadcrumb = breadcrumbItems?.length
+    ? buildBreadcrumbSchema({ id: breadcrumbId || canonical + "#breadcrumb", items: breadcrumbItems })
+    : undefined;
+  return { "@context": SCHEMA_CONTEXT, "@graph": [websiteNode, page, list, ...(breadcrumb ? [breadcrumb] : [])] };
 }
 
 /**
@@ -106,13 +109,16 @@ export function buildCollectionSchema({
  */
 export function buildPlaceSchema({ canonicalUrl, place, siteRoot, directoryPath, directoryLabel }) {
   const canonical = absoluteUrl(canonicalUrl, siteRoot);
-  if (!canonical || !place?.displayName || !Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) {
-    throw new TypeError("Place requires canonicalUrl, displayName and valid coordinates");
+  if (!canonical || !place?.displayName
+    || !Number.isFinite(place.latitude) || place.latitude < -90 || place.latitude > 90
+    || !Number.isFinite(place.longitude) || place.longitude < -180 || place.longitude > 180) {
+    throw new TypeError("Place requires canonicalUrl, displayName and valid geographic coordinates");
   }
   const isCommune = place.kind === "commune";
+  const rootUrl = absoluteUrl(siteRoot || canonical, canonical);
   const breadcrumbItems = [
-    { name: "الرئيسية", url: siteRoot },
-    { name: directoryLabel || "الدليل", url: absoluteUrl(directoryPath || "", siteRoot) },
+    { name: "الرئيسية", url: rootUrl },
+    { name: directoryLabel || "الدليل", url: absoluteUrl(directoryPath || "", rootUrl) || rootUrl },
   ];
   if (isCommune && place.region && place.wilayaSlug) {
     breadcrumbItems.push({ name: "ولاية " + place.region, url: absoluteUrl("wilayas/" + place.wilayaSlug + "/", siteRoot) });

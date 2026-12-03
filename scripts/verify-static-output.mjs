@@ -211,6 +211,50 @@ for (const page of landing) {
     assert.ok(urls.includes(expectedRoot + page + "/"));
   }
 }
+const directoryCoverage = [
+  { slug: "weather", kind: "wilaya", count: 69 },
+  { slug: "wilayas", kind: "wilaya", count: 69 },
+  { slug: "communes", kind: "commune", count: 1609 },
+  { slug: "arab-capitals", kind: "arab-capital", count: 22 },
+  { slug: "world-capitals", kind: "world-capital", count: 195 },
+];
+const homepageNoScript = homepage.match(/<noscript><main dir="rtl" lang="ar">([\s\S]*?)<\/main><\/noscript>/);
+assert.ok(homepageNoScript, "Homepage must expose crawlable directory links in its initial HTML");
+const homepageDirectoryUrls = [...homepageNoScript[1].matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+assert.equal(homepageDirectoryUrls.length, 5, "Homepage must link all five primary directories");
+const homepageJsonLdMatch = homepage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+assert.ok(homepageJsonLdMatch, "Homepage JSON-LD is missing");
+const homepageJsonLd = JSON.parse(homepageJsonLdMatch[1]);
+const homepageDirectoryList = homepageJsonLd["@graph"]?.find((node) => node["@type"] === "ItemList");
+assert.equal(homepageDirectoryList?.numberOfItems, 5, "Homepage JSON-LD must enumerate all five directories");
+for (const directory of directoryCoverage) {
+  const html = await load(path.join(directory.slug, "index.html"));
+  const noScript = html.match(/<noscript><main dir="rtl" lang="ar">([\s\S]*?)<\/main><\/noscript>/);
+  assert.ok(noScript, "Directory must expose static HTML links: " + directory.slug);
+  const actualUrls = [...noScript[1].matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+  const expectedUrls = places.filter((place) => place.kind === directory.kind)
+    .map((place) => expectedRoot + place.canonicalPath + "/");
+  assert.equal(expectedUrls.length, directory.count, "Canonical source count mismatch: " + directory.slug);
+  assert.deepEqual(actualUrls, expectedUrls, "HTML directory links must exactly match canonical routes: " + directory.slug);
+  const schemaMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(schemaMatch, "Directory JSON-LD is missing: " + directory.slug);
+  const schema = JSON.parse(schemaMatch[1]);
+  const graph = schema["@graph"] || [];
+  const collectionPage = graph.find((node) => node["@type"] === "CollectionPage");
+  const itemList = graph.find((node) => node["@type"] === "ItemList");
+  const breadcrumb = graph.find((node) => node["@type"] === "BreadcrumbList");
+  assert.ok(collectionPage && itemList && breadcrumb, "CollectionPage, ItemList and BreadcrumbList are required: " + directory.slug);
+  assert.equal(itemList.numberOfItems, directory.count, "JSON-LD item count mismatch: " + directory.slug);
+  assert.equal(itemList.itemListElement.length, directory.count, "JSON-LD must include every page URL: " + directory.slug);
+  assert.equal(collectionPage.mainEntity?.["@id"], itemList["@id"], "CollectionPage must reference its ItemList: " + directory.slug);
+  assert.equal(collectionPage.isPartOf?.["@id"], expectedRoot + "#website", "Directory must reference the canonical WebSite: " + directory.slug);
+  assert.deepEqual(itemList.itemListElement.map((entry) => entry.item.url), expectedUrls, "JSON-LD routes must exactly match HTML and canonical catalog: " + directory.slug);
+}
+for (const directory of directoryCoverage) {
+  assert.ok(homepageDirectoryUrls.includes(expectedRoot + directory.slug + "/"), "Homepage missing directory link: " + directory.slug);
+  assert.ok(homepageDirectoryList.itemListElement.some((entry) => entry.item.url === expectedRoot + directory.slug + "/"), "Homepage JSON-LD missing directory: " + directory.slug);
+}
+
 const arabCapitalsHtml = await load("arab-capitals/index.html");
 const arabCapitalPlaces = places.filter((place) => place.kind === "arab-capital");
 assert.equal(arabCapitalPlaces.length, 22);
