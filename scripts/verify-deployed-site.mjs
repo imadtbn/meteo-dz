@@ -246,6 +246,19 @@ await mapLimit(urls, 12, async (url) => {
   if (place.kind === "wilaya") {
     assert.ok(placeTypes.includes("AdministrativeArea"), "Wilaya must be an AdministrativeArea: " + place.slug);
     assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"], "Wilaya must reference Algeria: " + place.slug);
+    const childCommunes = places.filter((commune) => commune.kind === "commune" && commune.wilayaSlug === place.slug);
+    const communeList = graph.find((node) => node["@id"] === url + "#communes");
+    assert.ok(communeList && communeList["@type"] === "ItemList", "Wilaya commune ItemList missing: " + place.slug);
+    assert.equal(communeList.numberOfItems, childCommunes.length, "Wilaya commune ItemList count mismatch: " + place.slug);
+    const expectedCommunePageIds = childCommunes.map((commune) => base + commune.canonicalPath + "/#webpage");
+    const expectedCommunePlaceIds = childCommunes.map((commune) => base + commune.canonicalPath + "/#place");
+    assert.deepEqual(communeList.itemListElement.map((item) => item.item["@id"]), expectedCommunePageIds, "Wilaya ItemList must reference every canonical commune page: " + place.slug);
+    assert.deepEqual(webPageNode?.hasPart?.map((item) => item["@id"]), expectedCommunePageIds, "Wilaya hasPart must reference every child commune page: " + place.slug);
+    assert.deepEqual(placeNode.containsPlace?.map((item) => item["@id"]), expectedCommunePlaceIds, "Wilaya must contain every child commune Place entity: " + place.slug);
+    assert.ok(html.includes('<h2 id="wilaya-communes">بلديات ولاية ' + place.displayName + "</h2>"), "Wilaya page is missing its visible commune section: " + place.slug);
+    for (const commune of childCommunes) {
+      assert.ok(html.includes('href="' + base + commune.canonicalPath + '/">' + commune.displayName + "</a>"), "Wilaya page is missing a crawlable commune link: " + commune.slug);
+    }
   }
   if (place.kind === "arab-capital" || place.kind === "world-capital") {
     assert.equal(placeNode.containedInPlace?.["@id"], countryNode["@id"], "Capital must reference its country: " + place.slug);
