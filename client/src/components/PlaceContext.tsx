@@ -56,10 +56,6 @@ export function PlaceContext({ city, commune }: Props) {
           <div className="commune-card"><dt className="commune-card__name">الإحداثيات المرجعية</dt><dd className="commune-card__latin">{city.latitude}, {city.longitude}</dd></div>
           <div className="commune-card"><dt className="commune-card__name">صفحات البلديات</dt><dd className="commune-card__latin">{childCommunes.length}</dd></div>
         </dl>
-        {childCommunes.length > 0 && <nav aria-label={"بلديات ولاية " + city.name} className="city-related-links">
-          <h3>الانتقال إلى بلديات ولاية {city.name}</h3>
-          <ul>{childCommunes.map((item) => <li key={item.slug}><Link href={"/communes/" + item.slug + "/"}>{item.name} ({item.name_fr})</Link></li>)}</ul>
-        </nav>}
       </section>
     );
   }
