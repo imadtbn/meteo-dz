@@ -217,7 +217,7 @@ export function buildWilayaContentsSchema({ wilaya, communes, siteRoot }) {
     || !wilaya.displayName || !Array.isArray(communes) || !siteRoot) {
     throw new TypeError("A canonical wilaya, its commune records and siteRoot are required");
   }
-  const canonical = absoluteUrl(siteRoot + wilaya.canonicalPath.replace(/^\\/+|\\/+$/g, "") + "/", siteRoot);
+  const canonical = absoluteUrl(wilaya.canonicalPath + "/", siteRoot);
   const children = communes.filter((commune) =>
     commune?.kind === "commune" && commune.wilayaSlug === wilaya.slug
   );
@@ -225,7 +225,7 @@ export function buildWilayaContentsSchema({ wilaya, communes, siteRoot }) {
     if (!commune.displayName || !commune.canonicalPath || !commune.slug) {
       throw new TypeError("Each child commune requires a display name and canonical path");
     }
-    const url = absoluteUrl(siteRoot + commune.canonicalPath.replace(/^\\/+|\\/+$/g, "") + "/", siteRoot);
+    const url = absoluteUrl(commune.canonicalPath + "/", siteRoot);
     return { name: commune.displayName, url };
   });
   const itemList = buildItemListSchema({
