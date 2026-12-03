@@ -223,7 +223,7 @@ function extractInitialRootContent(html, label) {
   const moduleScriptStart = html.indexOf('<script type="module"', rootStart);
   assert.ok(rootStart >= 0 && moduleScriptStart > rootStart, label + " must include initial HTML content inside the React root");
   const content = html.slice(rootStart + '<div id="root">'.length, moduleScriptStart);
-  assert.match(content, /<h1\\b/, label + " must expose one initial H1");
+  assert.match(content, /<h1\b/, label + " must expose one initial H1");
   assert.equal((content.match(/<h1\b/g) || []).length, 1, label + " must expose exactly one initial H1");
   return content;
 }
@@ -243,7 +243,7 @@ for (const directory of directoryCoverage) {
   const fallback = extractInitialRootContent(html, "Directory " + directory.slug);
   const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1] || "";
   assert.ok(description.length >= 120, "Directory meta description must be descriptive: " + directory.slug);
-  assert.ok(fallback.replace(/<[^>]*>/g, " ").trim().split(/\\s+/).length > 35, "Directory must include substantive initial text: " + directory.slug);
+  assert.ok(fallback.replace(/<[^>]*>/g, " ").trim().split(/\s+/).length > 35, "Directory must include substantive initial text: " + directory.slug);
   const actualUrls = [...fallback.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
   const expectedUrls = places.filter((place) => place.kind === directory.kind)
     .map((place) => expectedRoot + place.canonicalPath + "/");
