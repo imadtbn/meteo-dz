@@ -290,7 +290,7 @@ for (const place of places) {
   const html = await load(relative);
   assert.ok((await stat(path.join(root, relative))).size < 100000, "Generated place HTML should remain lightweight: " + place.slug);
   assert.ok(html.includes(place.displayName), "Missing place metadata: " + place.slug);
-  const h1Count = (html.match(/<h1\\b/gi) || []).length;
+  const h1Count = (html.match(/<h1\b/gi) || []).length;
   assert.equal(h1Count, 1, "Each geographic page must expose exactly one H1 in initial HTML: " + place.slug);
   const placeContent = buildPlaceContent(place, places);
   for (const paragraph of placeContent.paragraphs) {
