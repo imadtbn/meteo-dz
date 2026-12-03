@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { buildPlaceCatalog } from "./place-catalog.mjs";
 import { buildCommuneCatalog } from "./commune-catalog.mjs";
+import { buildPlaceContent } from "./place-content.mjs";
 import { sitemapUrls, INDEXABLE_LANDING_ROUTES } from "./sitemap-core.mjs";
 
 const siteUrl = process.env.SITE_URL || "https://imadtbn.github.io/meteo-dz/";
@@ -217,6 +218,23 @@ await mapLimit(urls, 12, async (url) => {
   const place = placeByUrl.get(url);
   if (!place) return;
   assert.ok(html.includes(place.displayName), "Missing place-specific HTML content: " + place.canonicalPath);
+  assert.equal((html.match(/<h1\\b/gi) || []).length, 1, "Deployed geographic page must contain exactly one H1: " + url);
+  const placeContent = buildPlaceContent(place, places);
+  for (const paragraph of placeContent.paragraphs) {
+    assert.ok(html.includes(paragraph), "Deployed page is missing factual place copy: " + url);
+  }
+  for (const fact of placeContent.facts) {
+    const value = fact.includes(": ") ? fact.slice(fact.indexOf(": ") + 2) : fact;
+    assert.ok(html.includes(value), "Deployed page is missing source-backed fact " + fact + ": " + url);
+  }
+  if (place.kind === "commune") {
+    assert.ok(html.includes('href="' + expectedRoot + placeContent.parent.canonicalPath + '/"'), "Deployed commune page is missing its parent wilaya link: " + url);
+    for (const nearby of placeContent.nearby) {
+      assert.ok(html.includes('href="' + expectedRoot + nearby.canonicalPath + '/"'), "Deployed commune page is missing nearby commune link: " + nearby.slug);
+    }
+    assert.ok(html.includes("المسافة بين الإحداثيات المرجعية"), "Deployed nearby links must disclose approximate coordinate distances: " + url);
+  }
+
   assert.match(html, /<script type="application\/ld\+json">[\s\S]*?<\/script>/, "Place JSON-LD missing: " + url);
   const jsonLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   const jsonLd = JSON.parse(jsonLdMatch[1]);
