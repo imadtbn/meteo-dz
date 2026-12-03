@@ -926,6 +926,7 @@ h1,h2,h3,.brand,.directory-card__title,.section-intro h2 { font-family: var(--fo
   .site-footer .footer-about,
   .site-footer .footer-links,
   .site-footer .footer-disclaimer { grid-column: 1; }
+  .site-footer .footer-disclaimer { grid-row: auto; }
   .site-footer .footer-links {
     grid-row: auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
