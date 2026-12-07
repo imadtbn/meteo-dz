@@ -309,7 +309,8 @@ for (const [legacyUrl, targetUrl] of legacyRedirects) {
   assert.equal(canonical?.[1], targetUrl, "Legacy URL canonical target mismatch: " + legacyUrl);
   assert.match(html, /http-equiv="refresh"/, "Legacy URL must contain a meta refresh: " + legacyUrl);
   assert.ok(html.includes("window.location.replace"), "Legacy URL must contain a client redirect: " + legacyUrl);
-  assert.match(html, /name="robots" content="noindex,follow"/, "Legacy URL must be noindex: " + legacyUrl);
+  assert.match(html, /name="robots" content="index,follow"/, "Legacy URL must allow indexing: " + legacyUrl);
+  assert.doesNotMatch(html, /name="robots" content="noindex/i, "Legacy URL must not carry noindex: " + legacyUrl);
   assert.ok(!urls.includes(legacyUrl), "Legacy URL must not appear in sitemap: " + legacyUrl);
   assert.ok(urls.includes(targetUrl), "Legacy URL destination must be present in sitemap: " + targetUrl);
 }
@@ -320,7 +321,8 @@ for (const route of ["favorites/", "global-weather/"]) {
   const html = await response.text();
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"\s*\/?\s*>/i);
   assert.equal(canonical?.[1], utilityUrl, "Utility page canonical mismatch: " + utilityUrl);
-  assert.match(html, /name="robots" content="noindex,follow"/, "Utility page must remain noindex: " + utilityUrl);
+  assert.match(html, /name="robots" content="index,follow(?:,[^"]*)?"/, "Utility page must allow indexing: " + utilityUrl);
+  assert.doesNotMatch(html, /name="robots" content="noindex/i, "Utility page must not carry noindex: " + utilityUrl);
   assert.ok(!urls.includes(utilityUrl), "Noindex utility page must not appear in sitemap: " + utilityUrl);
 }
 
