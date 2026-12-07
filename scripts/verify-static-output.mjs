@@ -362,7 +362,8 @@ for (const place of places) {
       const legacyHtml = await load(path.join("communes", legacySlug, "index.html"));
       assert.ok(legacyHtml.includes('rel="canonical" href="https://imadtbn.github.io/meteo-dz/' + place.canonicalPath + '/"'), "Legacy route must canonicalize to the name-only URL: " + legacySlug);
       assert.ok(legacyHtml.includes('http-equiv="refresh"') && legacyHtml.includes("window.location.replace"), "Legacy route must redirect to the canonical URL: " + legacySlug);
-      assert.ok(legacyHtml.includes('name="robots" content="noindex,follow"'), "Legacy route must not be indexed: " + legacySlug);
+      assert.ok(legacyHtml.includes('name="robots" content="index,follow"'), "Legacy commune redirects must allow indexing: " + legacySlug);
+      assert.ok(!legacyHtml.includes('name="robots" content="noindex'), "Legacy commune redirects must not carry noindex: " + legacySlug);
       assert.ok(!urls.includes("https://imadtbn.github.io/meteo-dz/communes/" + legacySlug + "/"), "Legacy route must not appear in the sitemap: " + legacySlug);
     }
   }
