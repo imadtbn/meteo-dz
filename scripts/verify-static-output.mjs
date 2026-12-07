@@ -204,11 +204,11 @@ for (const page of landing) {
   assert.match(html, /<title>[^<]+<\/title>/);
   assert.ok(html.includes("og:url\" content=\"https://imadtbn.github.io/meteo-dz/" + page + "/\""));
   assert.ok(html.includes("twitter:image\" content=\"https://imadtbn.github.io/meteo-dz/social-preview.png\""));
+  assert.ok(!html.includes('name="robots" content="noindex'), "Public landing page must not carry noindex: " + page);
+  assert.ok(html.includes('name="robots" content="index,follow'), "Public landing page must explicitly allow indexing: " + page);
   if (["global-weather", "favorites"].includes(page)) {
-    assert.ok(html.includes('name="robots" content="noindex,follow"'));
-    assert.ok(!urls.includes(expectedRoot + page + "/"));
+    assert.ok(!urls.includes(expectedRoot + page + "/"), "Utility routes remain excluded from the sitemap until they provide stable, parameter-independent content");
   } else {
-    assert.ok(!html.includes('name="robots" content="noindex'), "Indexable landing page must not carry noindex: " + page);
     assert.ok(urls.includes(expectedRoot + page + "/"));
   }
 }
