@@ -37,7 +37,7 @@ async function writeLegacyRedirect(relativePath, canonical, displayName) {
   if (writtenRedirects.has(relativePath)) throw new Error("Duplicate legacy redirect path: " + relativePath);
   writtenRedirects.add(relativePath);
   const output = path.join(dist, relativePath);
-  const redirectPage = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تم تحديث رابط ' + escapeHtml(displayName) + '</title><link rel="canonical" href="' + escapeHtml(canonical) + '"><meta name="robots" content="noindex,follow"><meta http-equiv="refresh" content="0;url=' + escapeHtml(canonical) + '"><script>window.location.replace(' + JSON.stringify(canonical) + ');</script></head><body><main><h1>تم تحديث الرابط</h1><p>الرابط الجديد لـ ' + escapeHtml(displayName) + ':</p><p><a href="' + escapeHtml(canonical) + '">' + escapeHtml(canonical) + '</a></p></main></body></html>';
+  const redirectPage = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تم تحديث رابط ' + escapeHtml(displayName) + '</title><link rel="canonical" href="' + escapeHtml(canonical) + '"><meta name="robots" content="index,follow"><meta http-equiv="refresh" content="0;url=' + escapeHtml(canonical) + '"><script>window.location.replace(' + JSON.stringify(canonical) + ');</script></head><body><main><h1>تم تحديث الرابط</h1><p>الرابط الجديد لـ ' + escapeHtml(displayName) + ':</p><p><a href="' + escapeHtml(canonical) + '">' + escapeHtml(canonical) + '</a></p></main></body></html>';
   await mkdir(output, { recursive: true });
   const trackedRedirectPage = redirectPage.replace("</head>", gtmHead + "</head>").replace("<body>", "<body>" + gtmNoScript);
   await writeFile(path.join(output, "index.html"), trackedRedirectPage);
@@ -214,7 +214,7 @@ for (const place of places) {
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, "index.html"), page);
 
-  // GitHub Pages cannot emit HTTP 301 rules. Keep old commune and wilaya paths as noindex HTML redirects.
+  // GitHub Pages cannot emit HTTP 301 rules. Keep legacy paths as canonical HTML redirects.
   const legacyPaths = place.kind === "commune"
     ? (place.legacySlugs || []).map((slug) => "communes/" + slug)
     : place.kind === "wilaya" ? ["weather/" + place.slug] : [];
@@ -257,11 +257,9 @@ for (const [slug, title, description] of landingPages) {
   const page = setSeo(template, { title: `${title} | مرصد الأطلس`, description: pageDescription, canonical })
     .replace("<body>", `<body><script type="application/ld+json">${structuredData}</script>`)
     .replace('<div id="root"></div>', '<div id="root">' + landingContent + "</div>");
-  const indexablePage = !["global-weather", "favorites"].includes(slug);
-  const safePage = indexablePage ? page : page.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
   const output = path.join(dist, slug);
   await mkdir(output, { recursive: true });
-  await writeFile(path.join(output, "index.html"), safePage);
+  await writeFile(path.join(output, "index.html"), page);
 }
 
 await writeFile(path.join(dist, "sitemap.xml"), buildSitemap(siteRoot, places));
