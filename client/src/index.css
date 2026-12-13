@@ -869,3 +869,108 @@ h1,h2,h3,.brand,.directory-card__title,.section-intro h2 { font-family: var(--fo
 @media(max-width:900px){.commune-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.commune-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.commune-card{padding:.7rem}.commune-card__name{font-size:.85rem}.commune-card__latin{font-size:.62rem}}
 @media(max-width:360px){.commune-grid{grid-template-columns:1fr}}
+
+/* Homepage weather directories: restore readable contrast on the light guide surface. */
+.home-directory-guide {
+  isolation: isolate;
+  margin-block: 1.5rem 2.5rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border: 1px solid #cbdedc;
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, #edf5f3 0%, #f8fbf9 58%, #eaf3f5 100%);
+  box-shadow: 0 16px 38px rgba(19, 42, 56, .07);
+}
+.home-directory-guide::before {
+  top: 1.35rem;
+  right: 1.5rem;
+  width: 4.5rem;
+  border-color: rgba(12, 91, 140, .32);
+}
+.home-directory-guide .section-intro {
+  align-items: flex-start;
+  gap: .65rem;
+  margin-bottom: 1.5rem;
+}
+.home-directory-guide .section-intro > span {
+  color: #176b72;
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .035em;
+}
+.home-directory-guide .section-intro h2 {
+  color: #102f40;
+  font-size: clamp(1.45rem, 2.8vw, 1.9rem);
+  line-height: 1.55;
+}
+.home-directory-guide .section-intro p {
+  width: 100%;
+  max-width: 58rem;
+  color: #405966;
+  font-size: .98rem;
+  line-height: 1.95;
+}
+.home-directory-guide .region-actions {
+  justify-content: flex-start;
+  gap: .7rem;
+  margin-top: 1.4rem;
+}
+.home-directory-guide .region-actions .all-cities-link {
+  flex: 1 1 11rem;
+  justify-content: center;
+  min-height: 3.15rem;
+  padding: .7rem 1rem;
+  border: 1px solid #c5d9dc;
+  border-radius: .85rem;
+  background: #fff;
+  color: #12465b;
+  box-shadow: 0 5px 14px rgba(19, 42, 56, .045);
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 1.6;
+  text-align: center;
+  text-decoration: none;
+  transition: transform .18s ease, border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.home-directory-guide .region-actions .all-cities-link:hover {
+  transform: translateY(-2px);
+  border-color: #6eaaa8;
+  background: #f0f8f6;
+  color: #0d3e50;
+  box-shadow: 0 9px 20px rgba(19, 72, 82, .09);
+  text-decoration: none;
+}
+.home-directory-guide .region-actions .all-cities-link:focus-visible {
+  outline: 3px solid #176b72;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .home-directory-guide {
+    margin-block: .75rem 1.5rem;
+    padding: 1.25rem 1rem;
+    border-radius: 1rem;
+  }
+  .home-directory-guide .section-intro h2 {
+    font-size: 1.35rem;
+  }
+  .home-directory-guide .section-intro p {
+    font-size: .9rem;
+    line-height: 1.85;
+  }
+  .home-directory-guide .region-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem;
+  }
+  .home-directory-guide .region-actions .all-cities-link {
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: .6rem .45rem;
+    font-size: .82rem;
+  }
+}
+@media (max-width: 360px) {
+  .home-directory-guide .region-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
