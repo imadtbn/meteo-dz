@@ -128,11 +128,16 @@ const legacyRedirects = new Map([
   [base + "communes/timiaouine-bordj-badji-mokhtar-50028/", base + "communes/timiaouine-bordj-badji-mokhtar/"],
   [base + "communes/inoughissen-127/", base + "communes/inoughissen-batna/"],
   [base + "communes/el-adjiba-327/", base + "communes/el-adjiba-bouira/"],
-  [base + "weather/algiers/", base + "wilayas/algiers/"],
-  [base + "weather/djanet/", base + "wilayas/djanet/"],
-  [base + "weather/oran/", base + "wilayas/oran/"],
-  [base + "weather/ain-temouchent/", base + "wilayas/ain-temouchent/"],
+  ...byKind.wilaya.map((wilaya) => [
+    base + "weather/" + wilaya.slug + "/",
+    base + "wilayas/" + wilaya.slug + "/",
+  ]),
 ]);
+assert.equal(
+  [...legacyRedirects.keys()].filter((url) => url.includes("/weather/")).length,
+  byKind.wilaya.length,
+  "Every legacy wilaya route must have a redirect verification entry",
+);
 
 await mapLimit(urls, 12, async (url) => {
   let response;
@@ -203,6 +208,15 @@ await mapLimit(urls, 12, async (url) => {
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"\s*\/?\s*>/i);
   assert.ok(canonical, "Missing canonical: " + url);
   assert.equal(canonical[1], url, "Canonical mismatch: " + url);
+
+  // Canonical pages must never link users or crawlers back to legacy wilaya routes.
+  for (const wilaya of byKind.wilaya) {
+    assert.ok(
+      !html.includes('href="' + base + "weather/" + wilaya.slug + '/"')
+        && !html.includes('href="/weather/' + wilaya.slug + '/"'),
+      "Canonical page contains an internal link to a legacy wilaya URL: " + url + " -> " + wilaya.slug,
+    );
+  }
 
   if (url === base + "arab-capitals/") {
     for (const capital of byKind.arabCapital) {
